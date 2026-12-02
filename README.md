@@ -1,0 +1,130 @@
+# Análise e recomendação de treinos para corredores amadores
+
+[![Testes](https://github.com/majutestoni/tcc-back/actions/workflows/tests.yml/badge.svg)](https://github.com/majutestoni/tcc-back/actions/workflows/tests.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+[![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+
+Serviço de Machine Learning do meu Trabalho de Conclusão de Curso (FURB). A partir do histórico de corridas exportado do Strava, o sistema limpa os dados, classifica cada treino, agrupa os corredores por perfil com KMeans, recomenda o próximo treino e **mede se essa recomendação se associa a um desempenho melhor em prova**.
+
+![Tela de validação da recomendação](docs/figuras/app/validacao.png)
+
+---
+
+## Principal resultado
+
+Em uma base independente de **6.821 atletas** com prova de ~21 km, quem treinou mais perto da distribuição de treinos recomendada para o seu perfil completou a meia maratona em **99 min** (mediana), contra **105 min** de quem ficou mais longe: cerca de **6 minutos** a favor da aderência. O histórico de treino explica cerca de **62%** da variação no tempo de prova.
+
+Isso é associação, não causalidade. A metodologia, os testes estatísticos e as limitações estão em [docs/GUIA-EXPERIMENTOS.md](docs/GUIA-EXPERIMENTOS.md).
+
+---
+
+## Como funciona
+
+```text
+Coleta (CSV Strava/Kaggle)
+  → Limpeza e engenharia de features (pace, FC, tipo de treino relativo ao atleta)
+  → Categorização (perfil por regras + KMeans por gênero)
+  → Recomendação do próximo treino (déficit em relação à meta do cluster)
+     └─ opcional: justificativa em linguagem natural via Gemini
+  → Validação (aderência à meta × tempo de meia maratona em base externa)
+```
+
+- **Avaliação por atleta:** modelos validados com `GroupKFold`, para que o mesmo atleta nunca apareça em treino e teste ao mesmo tempo. Métricas com intervalo de confiança por bootstrap e comparações com Wilcoxon pareado e correção de Holm.
+- **Regras explicáveis:** a recomendação é determinística e auditável; o LLM só redige a justificativa sobre features já calculadas.
+- **Decisões registradas:** cada escolha de arquitetura tem uma entrada em [docs/ADR.md](docs/ADR.md).
+
+| Categorização de corredores | Recomendação de treino |
+|---|---|
+| ![Categorização](docs/figuras/app/categorizacao.png) | ![Recomendação](docs/figuras/app/recomendacao.png) |
+
+---
+
+## Tecnologias
+
+Python · Polars · scikit-learn · XGBoost · SciPy · Matplotlib · Streamlit · Google Gemini (`google-genai`) · pytest · GitHub Actions
+
+---
+
+## Como rodar
+
+Pré-requisito: Python 3.11 ou superior (testado com 3.13).
+
+**Em um comando** (cria o ambiente virtual, instala as dependências e abre o app em `http://localhost:8501`):
+
+```bash
+bash run.sh        # macOS / Linux
+.\run.ps1          # Windows (PowerShell)
+```
+
+**Manualmente:**
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+cp .env.example .env               # opcional: preencha GEMINI_API_KEY
+streamlit run app/Home.py
+```
+
+A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https://aistudio.google.com/apikey) no `.env`. Todo o resto funciona sem ela.
+
+### Comandos úteis
+
+| Objetivo | Comando |
+|---|---|
+| Testes | `pytest` |
+| Pipeline pela linha de comando | `python -m ml.models.model_main` |
+| Experimentos do TCC | `python -m ml.experimentos tudo` (ou `protocolo`, `baselines`, `desfecho`, `meta`) |
+| Recomendação via Gemini | `python -m gemini.recomendacao <athlete_id>` |
+| Baixar a base externa de validação (~2,3 GB) | `bash scripts/baixar_long_distance.sh` |
+| Notebooks | `jupyter notebook notebooks/` |
+
+A aba de eficácia da tela **Validação da recomendação** e os experimentos de desfecho precisam da base externa. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
+
+---
+
+## Estrutura do repositório
+
+```text
+.
+├── app/                  # Demo em Streamlit (Home.py + uma página por tela)
+├── ml/                   # Núcleo de dados e Machine Learning
+│   ├── config.py         #   caminhos do projeto
+│   ├── constants.py      #   nomes de colunas e limiares (fonte única)
+│   ├── preprocessamento.py
+│   ├── categorizar/      #   perfil por regras, KMeans, validação de clusters
+│   ├── models/           #   modelos de pace/tempo e recomendação de treino
+│   ├── fontes/           #   adaptadores das bases (Strava/Kaggle e externa)
+│   ├── avaliacao/        #   protocolo por atleta, IC, testes estatísticos
+│   └── experimentos/     #   baselines, ablação, desfecho, meta aprendida
+├── gemini/               # Recomendação via LLM (features, prompt, saída estruturada)
+├── data/
+│   ├── raw/              #   base primária (Strava/Kaggle)
+│   └── output/           #   planilhas geradas pela demo
+├── notebooks/            # Exploração em Jupyter
+├── tests/                # pytest
+├── scripts/              # Download da base externa e utilitários
+└── docs/                 # ADRs, fluxo, guia dos experimentos e figuras
+```
+
+---
+
+## Documentação
+
+| Documento | Conteúdo |
+|---|---|
+| [docs/FLUXO.md](docs/FLUXO.md) | O pipeline de ponta a ponta e o porquê de cada etapa |
+| [docs/GUIA-EXPERIMENTOS.md](docs/GUIA-EXPERIMENTOS.md) | Os experimentos e as conclusões em linguagem simples |
+| [docs/ADR.md](docs/ADR.md) | Registro das decisões de arquitetura |
+| [docs/SPEC-BACKEND-ORQUESTRADOR.md](docs/SPEC-BACKEND-ORQUESTRADOR.md) | Integração planejada com Strava, backend e frontend |
+
+---
+
+## Dados
+
+- **Base primária:** [running-races-strava](https://www.kaggle.com/datasets/olegoaer/running-races-strava) (Kaggle), versionada em `data/raw/strava_kaggle.csv`.
+- **Base de validação:** [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (Kaggle, CC BY 4.0), baixada sob demanda e não versionada.
+
+## Licença
+
+[MIT](LICENSE)

@@ -3,16 +3,16 @@
 import numpy as np
 import polars as pl
 
-from dataset.constants import COL_ATHLETE, COL_TEMPO_PROVA
-from dataset.experimentos.desfecho import TIPOS
-from dataset.experimentos.eficacia_desfecho import (
+from ml.constants import COL_ATHLETE, COL_TEMPO_PROVA
+from ml.experimentos.desfecho import TIPOS
+from ml.experimentos.eficacia_desfecho import (
     comparar_metas_no_desfecho,
     exemplos_atletas_aderencia,
     resumo_aderencia_desfecho,
     tabela_metas_vs_regiao,
     tempos_por_tercil,
 )
-from dataset.models.previsao_treino.recomendacao_cluster import META_POR_PERFIL
+from ml.models.previsao_treino.recomendacao_cluster import META_POR_PERFIL
 
 
 def _tabela_sintetica(n: int = 90) -> pl.DataFrame:
@@ -93,7 +93,7 @@ def test_tercis_e_exemplos_atletas():
 
 
 def test_recomendacao_mistura_distancia_atleta():
-    from dataset.models.previsao_treino.model import recomendar_proximo_treino
+    from ml.models.previsao_treino.model import recomendar_proximo_treino
 
     deficits = {
         "leve": 0.0,
@@ -114,7 +114,7 @@ def test_recomendacao_mistura_distancia_atleta():
 
 
 def test_antifadiga_carga_recente():
-    from dataset.models.previsao_treino.model import recomendar_proximo_treino
+    from ml.models.previsao_treino.model import recomendar_proximo_treino
 
     deficits = {
         "leve": 0.0,

@@ -2,7 +2,7 @@ import numpy as np
 import polars as pl
 import pytest
 
-from dataset.constants import (
+from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
     COL_ELAPSED,
@@ -13,18 +13,18 @@ from dataset.constants import (
     COL_TIMESTAMP,
     DISTANCIA_MEIA_KM,
 )
-from dataset.experimentos.aprender_meta import (
+from ml.experimentos.aprender_meta import (
     TIPOS,
     _termos_scheffe,
     aprender_meta,
     tabela_regiao_factivel,
 )
-from dataset.experimentos.desfecho import (
+from ml.experimentos.desfecho import (
     distancia_a_meta,
     extrair_melhor_esforco,
     montar_tabela_desfecho,
 )
-from dataset.preprocessamento import preprocessar
+from ml.preprocessamento import preprocessar
 
 
 def _historico(n_atletas: int = 40, treinos: int = 40) -> pl.DataFrame:

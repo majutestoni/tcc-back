@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -12,7 +7,7 @@ import polars as pl
 import streamlit as st
 
 from app.shared import executar_modelos
-from dataset.models.visualizacao import (
+from ml.models.visualizacao import (
     plotar_scatter_regressao,
     tabela_metricas,
 )
@@ -31,7 +26,7 @@ st.markdown(
 )
 
 # Modelos exibidos nesta tela: só regressão (ADR-028).
-CHAVES_REGRESSAO = ["lr_pace", "rf_pace", "rf_pace_regressor", "lr_tempo", "rf_tempo", "xbt_tempo"]
+CHAVES_REGRESSAO = ["lr_pace", "rf_pace", "lr_tempo", "rf_tempo", "xbt_tempo"]
 
 st.warning(
     """
@@ -123,7 +118,7 @@ def secao_regressao(chaves, titulo, xlabel, ylabel):
 
 
 secao_regressao(
-    ["lr_pace", "rf_pace", "rf_pace_regressor"],
+    ["lr_pace", "rf_pace"],
     "Previsão de Pace", "Pace real (min/km)", "Pace previsto (min/km)",
 )
 secao_regressao(

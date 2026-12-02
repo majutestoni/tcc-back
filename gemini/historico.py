@@ -8,8 +8,9 @@ from pathlib import Path
 import polars as pl
 
 from gemini.schemas import RecomendacaoTreino
+from ml.config import CAMINHO_RECOMENDACOES
 
-RECOMENDACOES_CSV = "output/recomendacoes.csv"
+RECOMENDACOES_CSV = CAMINHO_RECOMENDACOES
 FORMATO_TIMESTAMP = "%d/%m/%Y %H:%M"
 
 COLUNAS = [
@@ -82,7 +83,7 @@ def _linha_recomendacao(
     }
 
 
-def carregar_historico(caminho: str = RECOMENDACOES_CSV) -> pl.DataFrame:
+def carregar_historico(caminho: Path | str = RECOMENDACOES_CSV) -> pl.DataFrame:
     """Lê o histórico de recomendações; retorna tabela vazia se ainda não existir."""
     if not Path(caminho).exists():
         return pl.DataFrame(schema=_SCHEMA)
@@ -94,9 +95,9 @@ def salvar_recomendacao(
     recomendacao: RecomendacaoTreino | Mapping,
     origem: str = "gemini",
     quando: str | None = None,
-    caminho: str = RECOMENDACOES_CSV,
+    caminho: Path | str = RECOMENDACOES_CSV,
 ) -> str:
-    """Anexa uma recomendação ao histórico (`output/recomendacoes.csv`).
+    """Anexa uma recomendação ao histórico (`data/output/recomendacoes.csv`).
 
     Aceita tanto o `RecomendacaoTreino` do Gemini (com justificativa/alertas)
     quanto o dict da recomendação por regras (justificativa/alertas vazios).

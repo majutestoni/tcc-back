@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -24,11 +19,11 @@ from app.shared import (
     resumo_atleta,
     tabela_perfil_regras,
 )
-from dataset.analise import plotar_painel_posicao_atleta, tabela_percentis_atleta
-from dataset.categorizar.visualizacao_fichas import plotar_ficha_atleta
-from dataset.constants import COL_ATHLETE, SEMANAS_JANELA
-from dataset.models.previsao_treino.recomendacao_cluster import explicar_recomendacao
-from dataset.preprocessamento import formatar_pace
+from ml.analise import plotar_painel_posicao_atleta, tabela_percentis_atleta
+from ml.categorizar.visualizacao_fichas import plotar_ficha_atleta
+from ml.constants import COL_ATHLETE, SEMANAS_JANELA
+from ml.models.previsao_treino.recomendacao_cluster import explicar_recomendacao
+from ml.preprocessamento import formatar_pace
 
 st.set_page_config(page_title="Recomendação de Treino", page_icon="🏃", layout="wide")
 st.title("Recomendação de Treino")

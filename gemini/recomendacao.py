@@ -16,7 +16,7 @@ def recomendar_treino_gemini(
 ) -> RecomendacaoTreino:
     """Recomenda o próximo treino de um atleta específico usando a API do Gemini.
 
-    O DataFrame deve estar preprocessado (ver dataset.preprocessamento.preprocessar).
+    O DataFrame deve estar preprocessado (ver ml.preprocessamento.preprocessar).
     """
     features = montar_features_atleta(df, athlete_id)
     cliente = GeminiClient(config)
@@ -31,14 +31,14 @@ def recomendar_treino_gemini(
 def _main() -> None:
     import sys
 
-    from dataset.preprocessamento import preprocessar
+    from ml.preprocessamento import preprocessar
 
     if len(sys.argv) < 2:
         print("Uso: python -m gemini.recomendacao <athlete_id>")
         raise SystemExit(1)
 
     athlete_id = int(sys.argv[1])
-    df = preprocessar(pl.read_csv("dataset/raw-data-kaggle.csv", separator=";"))
+    df = preprocessar(pl.read_csv(CAMINHO_STRAVA_KAGGLE, separator=";"))
     recomendacao = recomendar_treino_gemini(df, athlete_id)
 
     print(f"\nRecomendação para o atleta {athlete_id} (via Gemini):")

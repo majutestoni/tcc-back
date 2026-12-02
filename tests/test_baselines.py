@@ -2,14 +2,14 @@ import numpy as np
 import polars as pl
 import pytest
 
-from dataset.constants import (
+from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
     COL_PACE,
     COL_TIMESTAMP,
     COL_TIPO_TREINO,
 )
-from dataset.experimentos.baselines import (
+from ml.experimentos.baselines import (
     NOME_REGRA_META_CLUSTER,
     baselines_com_cluster,
     baselines_padrao,
@@ -19,7 +19,7 @@ from dataset.experimentos.baselines import (
     recomendador_majoritario_atleta,
     recomendador_repetir_ultimo,
 )
-from dataset.experimentos.protocolo_recomendacao import (
+from ml.experimentos.protocolo_recomendacao import (
     ContextoAtleta,
     avaliar_recomendador,
     matriz_confusao,

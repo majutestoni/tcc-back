@@ -10,7 +10,7 @@ st.set_page_config(page_title="Fluxo do sistema", page_icon="🗺️", layout="w
 
 st.title("Fluxo do sistema")
 st.caption(
-    "Do Strava à validação da recomendação — o mesmo mapa de `FLUXO.md`, "
+    "Do Strava à validação da recomendação — o mesmo mapa de `docs/FLUXO.md`, "
     "navegável nesta demo."
 )
 
@@ -24,7 +24,7 @@ ETAPAS = [
             "e validar. API ao vivo fica no orquestrador (SPEC)."
         ),
         "detalhe": """
-- Base primária: `dataset/raw-data-kaggle.csv`
+- Base primária: `data/raw/strava_kaggle.csv`
 - Fonte externa (desfecho 21 km): long-distance — `bash scripts/baixar_long_distance.sh`
 - Sem desfecho na base Kaggle → só dá para medir *imitação* de hábito (ADR-018)
         """,
@@ -100,7 +100,7 @@ Efeito: ~25% longão *por construção* → meta global 60% leve ficou inalcanç
         "detalhe": """
 Contrato único: `ResultadoModelo` (ADR-008).
 
-Números defensáveis: tela **Validação da recomendação** / CLI `dataset.experimentos`.
+Números defensáveis: tela **Validação da recomendação** / CLI `ml.experimentos`.
         """,
         "tela": "pages/3_Comparacao_Modelos.py",
         "adr": "ADR-008/017",
@@ -392,13 +392,13 @@ with aba_decisao:
 
 with aba_por_que:
     st.subheader("Grandes escolhas do TCC")
-    st.markdown("Resumo da seção 9 de `FLUXO.md` — o *porquê* por trás do *como*.")
+    st.markdown("Resumo da seção 9 de `docs/FLUXO.md` — o *porquê* por trás do *como*.")
     st.dataframe(
         [{"Escolha": a, "Por quê": b} for a, b in DECISOES],
         width="stretch",
         hide_index=True,
     )
     st.caption(
-        "Detalhe formal: `ADR.md`. Conclusões de banca: `GUIA-EXPERIMENTOS.md`. "
-        "Texto narrativo completo: `FLUXO.md`."
+        "Detalhe formal: `docs/ADR.md`. Conclusões de banca: `docs/GUIA-EXPERIMENTOS.md`. "
+        "Texto narrativo completo: `docs/FLUXO.md`."
     )

@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -22,13 +17,13 @@ from app.shared import (
     tabela_clusters,
     validacao_clusters,
 )
-from dataset.categorizar.tabela_fichas import tabela_fichas
-from dataset.categorizar.visualizacao_fichas import (
+from ml.categorizar.tabela_fichas import tabela_fichas
+from ml.categorizar.visualizacao_fichas import (
     plotar_ficha_atleta,
     plotar_fichas_atletas,
 )
-from dataset.constants import COL_ATHLETE, COL_DISTANCE, COL_GENDER, COL_PACE
-from dataset.preprocessamento import formatar_pace
+from ml.constants import COL_ATHLETE, COL_DISTANCE, COL_GENDER, COL_PACE
+from ml.preprocessamento import formatar_pace
 
 st.set_page_config(page_title="Categorização de Corredores", page_icon="🎯", layout="wide")
 

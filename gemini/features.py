@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import polars as pl
 
-from dataset.categorizar.definir_perfil_atleta import definir_perfil_atleta
-from dataset.categorizar.perfil_atletas import montar_perfil_atletas
-from dataset.constants import (
+from ml.categorizar.definir_perfil_atleta import definir_perfil_atleta
+from ml.categorizar.perfil_atletas import montar_perfil_atletas
+from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
     COL_FREQUENCIA,
@@ -15,14 +15,14 @@ from dataset.constants import (
     COL_PERFIL_ATLETA,
     COL_TIPO_TREINO,
 )
-from dataset.models.previsao_treino.model import (
+from ml.models.previsao_treino.model import (
     SEMANAS_JANELA,
     calcular_deficit,
     distribuicao_por_atleta,
     filtrar_janela_temporal,
     ultimos_treinos_por_atleta,
 )
-from dataset.models.previsao_treino.recomendacao_cluster import meta_do_atleta
+from ml.models.previsao_treino.recomendacao_cluster import meta_do_atleta
 from gemini.schemas import FeaturesAtleta
 
 

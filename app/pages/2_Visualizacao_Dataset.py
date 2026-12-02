@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -18,7 +13,7 @@ from app.shared import (
     perfil_multidim,
     tabela_perfil_regras,
 )
-from dataset.analise import (
+from ml.analise import (
     distribuicao_anual,
     distribuicao_por_genero,
     limiares_tercis_pace,
@@ -39,7 +34,7 @@ from dataset.analise import (
     tabela_percentis_atleta,
     tabela_resumo,
 )
-from dataset.constants import COL_ATHLETE
+from ml.constants import COL_ATHLETE
 
 st.set_page_config(page_title="Visualização do Dataset", page_icon="📊", layout="wide")
 

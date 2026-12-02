@@ -11,7 +11,7 @@ st.markdown(
 
     Use o menu lateral para navegar. Disponível agora:
 
-    - **Fluxo do sistema** — mapa do pipeline e da tomada de decisão (`FLUXO.md`).
+    - **Fluxo do sistema** — mapa do pipeline e da tomada de decisão (`docs/FLUXO.md`).
     - **Visualização do Dataset** — resumo, normalização e gráficos exploratórios.
     - **Comparação de Modelos** — métricas e gráficos de todos os modelos.
     - **Categorização de Corredores — KMeans** — clusters por gênero e fichas.
@@ -26,7 +26,7 @@ st.markdown(
     > As telas de Visualização, Comparação e Categorização são portes dos
     > notebooks de `notebooks/`.
 
-    > Fonte de dados da demo: `dataset/raw-data-kaggle.csv` (pré-processada).
+    > Fonte de dados da demo: `data/raw/strava_kaggle.csv` (pré-processada).
     """
 )
 

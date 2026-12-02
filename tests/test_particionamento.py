@@ -2,12 +2,12 @@ import numpy as np
 import polars as pl
 import pytest
 
-from dataset.avaliacao.particionamento import (
+from ml.avaliacao.particionamento import (
     folds_por_atleta,
     split_temporal,
     split_temporal_por_atleta,
 )
-from dataset.constants import COL_ATHLETE, COL_TIMESTAMP
+from ml.constants import COL_ATHLETE, COL_TIMESTAMP
 
 
 def _df(n_atletas: int = 10, por_atleta: int = 8) -> pl.DataFrame:
