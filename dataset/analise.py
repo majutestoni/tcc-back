@@ -21,6 +21,7 @@ ORDEM_TIPO = ["leve", "longao", "ritmo", "intervalado"]
 CORES_GENERO = {"M": "#2E86AB", "F": "#E84855"}
 ORDEM_GENERO = ["M", "F"]
 ROTULO_GENERO = {"M": "Masculino", "F": "Feminino"}
+ORDEM_NIVEL_PACE = ["rapido", "intermediario", "recreativo"]
 XLIM_DISTANCIA_KM = (0, 50)
 FORMATO_TIMESTAMP = "%d/%m/%Y %H:%M"
 
@@ -296,6 +297,131 @@ def plotar_atletas_por_genero(df: pl.DataFrame, ax: Axes | None = None) -> Axes:
         titulo="Atletas por gênero",
         ax=ax,
     )
+
+
+def limiares_tercis_pace(perfil: pl.DataFrame) -> tuple[float, float]:
+    """
+    Limiares de pace (min/km) que separam os tercis `rapido | intermediario |
+    recreativo` de `categorizar_por_pace` (ADR-005): quantis 0,33 e 0,66 do
+    pace mediano por atleta.
+    """
+    return perfil[COL_PACE].quantile(0.33), perfil[COL_PACE].quantile(0.66)
+
+
+def tabela_nivel_pace_por_genero(perfil: pl.DataFrame) -> pl.DataFrame:
+    """Atletas por gênero em cada tercil de pace, na ordem rápido → recreativo."""
+    tabela = (
+        perfil.select(COL_GENDER, COL_NIVEL_PACE)
+        .with_columns(pl.col(COL_GENDER).replace(ROTULO_GENERO))
+        .group_by(COL_GENDER, COL_NIVEL_PACE)
+        .agg(pl.len().alias("atletas"))
+        .pivot(on=COL_NIVEL_PACE, index=COL_GENDER, values="atletas")
+        .fill_null(0)
+    )
+    faltantes = [
+        pl.lit(0, dtype=pl.UInt32).alias(nivel)
+        for nivel in ORDEM_NIVEL_PACE
+        if nivel not in tabela.columns
+    ]
+    return (
+        tabela.with_columns(faltantes)
+        .select(pl.col(COL_GENDER).alias("genero"), *ORDEM_NIVEL_PACE)
+        .sort("genero")
+    )
+
+
+def plotar_pace_tercis_por_genero(
+    perfil: pl.DataFrame, ax: Axes | None = None, bins: int = 20
+) -> Axes:
+    """
+    Distribuição do pace mediano por atleta, com uma série por gênero e as
+    linhas verticais dos limiares de tercil usados em `categorizar_por_pace`.
+
+    Espera a saída de `definir_perfil_atleta` (colunas `pace_min_km`, `gender`,
+    `nivel_pace`). Abaixo do histograma, cada atleta aparece como um traço
+    individual — a amostra é pequena (~110 atletas) e os traços mostram onde os
+    pontos realmente caem em relação aos limiares.
+    """
+    for col in (COL_PACE, COL_GENDER):
+        if col not in perfil.columns:
+            raise ValueError(
+                f"Coluna '{col}' não encontrada. Use definir_perfil_atleta(df) antes."
+            )
+
+    dados = perfil.select(COL_PACE, COL_GENDER).drop_nulls().with_columns(
+        pl.col(COL_GENDER).cast(pl.Utf8).str.strip_chars().str.to_uppercase()
+    )
+    p33, p66 = limiares_tercis_pace(perfil)
+
+    if ax is None:
+        _, ax = plt.subplots(figsize=(11, 6))
+
+    paces = dados[COL_PACE].to_numpy()
+    faixa_bins = np.linspace(paces.min(), paces.max(), bins + 1)
+
+    generos = [g for g in ORDEM_GENERO if g in dados[COL_GENDER].unique().to_list()]
+    for genero in generos:
+        valores = dados.filter(pl.col(COL_GENDER) == genero)[COL_PACE].to_numpy()
+        cor = CORES_GENERO.get(genero, "gray")
+        ax.hist(
+            valores,
+            bins=faixa_bins,
+            color=cor,
+            alpha=0.45,
+            edgecolor=cor,
+            linewidth=1.2,
+            label=f"{ROTULO_GENERO.get(genero, genero)} (n={len(valores)})",
+        )
+
+    altura_traco = ax.get_ylim()[1] * 0.04
+    for i, genero in enumerate(generos):
+        valores = dados.filter(pl.col(COL_GENDER) == genero)[COL_PACE].to_numpy()
+        ax.plot(
+            valores,
+            np.full_like(valores, -altura_traco * (i + 1)),
+            "|",
+            color=CORES_GENERO.get(genero, "gray"),
+            markersize=7,
+            alpha=0.8,
+        )
+
+    for limiar, rotulo in ((p33, "tercil 1 (p33)"), (p66, "tercil 2 (p66)")):
+        ax.axvline(limiar, color="#333333", linestyle="--", linewidth=1.4)
+        ax.annotate(
+            f"{rotulo}\n{limiar:.3f} min/km".replace(".", ","),
+            (limiar, ax.get_ylim()[1]),
+            textcoords="offset points",
+            xytext=(4, -10),
+            ha="left",
+            va="top",
+            fontsize=8,
+            color="#333333",
+        )
+
+    for inicio, fim, nome in (
+        (faixa_bins[0], p33, "rápido"),
+        (p33, p66, "intermediário"),
+        (p66, faixa_bins[-1], "recreativo"),
+    ):
+        ax.annotate(
+            nome,
+            ((inicio + fim) / 2, ax.get_ylim()[0]),
+            textcoords="offset points",
+            xytext=(0, 3),
+            ha="center",
+            va="bottom",
+            fontsize=8,
+            style="italic",
+            color="#666666",
+        )
+
+    ax.set_xlabel("Pace mediano do atleta (min/km)")
+    ax.set_ylabel("Quantidade de atletas")
+    ax.set_title("Pace mediano por atleta e gênero, com os limiares dos tercis")
+    ax.legend(fontsize=9)
+    ax.grid(axis="y", alpha=0.1)
+
+    return ax
 
 
 def plotar_corridas_por_atleta(df: pl.DataFrame, ax: Axes | None = None) -> Axes:
