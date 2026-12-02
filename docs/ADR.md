@@ -511,6 +511,16 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 - `scripts/gerar_desfecho_versionado.py` regenera os arquivos a partir do CSV completo.
 **Consequências:** Tabela idêntica à calculada do CSV (comparada coluna a coluna). Pico de memória medido sem a base completa e sem cache: tela de Validação **1,12 GB → ~0,80 GB**; todas as telas no mesmo processo **1,6 GB → ~0,91 GB**. O restante da tela de Validação vem de `avaliacao_protocolo` (8 modelos com `GroupKFold`, ~0,7 GB e ~78 s), mantido para não alterar os números. A CLI de experimentos (`--max-atletas`, padrão 8000) continua exigindo a base completa (`scripts/baixar_long_distance.sh`).
 
+### ADR-032 — Resultados pesados pré-calculados e versionados
+**Status:** Aceita
+**Contexto:** Publicado em `tcc-maju.streamlit.app`, o app recebeu aviso de recurso excedido. Depois de ADR-031, o pico de memória ainda vinha de dois cálculos refeitos a cada reinício do servidor: `avaliacao_protocolo` (8 modelos com `GroupKFold` + bootstrap; ~780 MB, ~78 s) e `executar_modelos` (~700 MB, ~22 s). Reduzir dados ou modelos mudaria os números do TCC — descartado.
+**Decisão:**
+- Os cálculos saem de `app/shared.py` para [ml/precalculo.py](../ml/precalculo.py) (`calcular_protocolo`, `calcular_modelos_regressao`), sem mudança de lógica. As saídas ficam em `data/precalculado/<nome>.pkl.xz` (protocolo ~2 KB; modelos ~1,8 MB).
+- `manifesto.json` guarda a **impressão digital** (SHA-256 de `ml/**/*.py` e de `data/raw/strava_kaggle.csv`, fins de linha normalizados) e as versões dos pacotes. `obter(nome)` usa o salvo só se a impressão bater; senão calcula ao vivo — o app nunca mostra número desatualizado.
+- `scripts/gerar_precalculados.py` regenera; `tests/test_precalculo.py::test_precalculados_em_dia` falha no CI se `ml/` ou os dados mudarem sem regenerar.
+- `validacao_encaixada` e `meta_aprendida` não são usados por nenhuma tela e continuam como estão.
+**Consequências:** Números idênticos aos do cálculo ao vivo — comparação campo a campo de todos os DataFrames, métricas e arrays; a única diferença é de 8,6e-16 (relativa) em `rf_pace.y_pred`, ruído de soma em paralelo do `RandomForestRegressor(n_jobs=-1)` que também aparece entre duas execuções ao vivo. Medido numa cópia limpa, sem cache: pico do app **~0,91 GB → ~0,55 GB**; tela de Validação **~90 s → ~1,4 s**; Comparação de Modelos **~21 s → ~3,5 s**. **Convenção:** mudou `ml/` ou `data/raw/`, rode `python scripts/gerar_precalculados.py` antes do commit.
+
 ---
 
 ## 4. Convenções
@@ -522,6 +532,7 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 - **Caminhos (ADR-029):** caminhos de arquivo vêm de `ml/config.py`; nunca string relativa ao diretório de execução.
 - **Fontes de dados (ADR-018):** código novo consome `FonteDados` de `ml/fontes/`, não caminhos de arquivo. Features que dependem de FC ou elevação declaram `exige_fc`/`exige_elevacao`.
 - **Testes:** módulos novos de avaliação e experimentos têm teste de unidade em `tests/`.
+- **Pré-calculados (ADR-032):** mudou `ml/` ou `data/raw/`, rode `python scripts/gerar_precalculados.py` (o CI acusa se esquecer).
 - **Formatação de pace:** usar `formatar_pace` (decimal → `min:seg/km`), nunca formatar manualmente.
 - **Gráficos:** matplotlib; paletas de cor por tipo de treino já definidas (`CORES_TIPO`).
 - **Timestamps:** formato `"%d/%m/%Y %H:%M"` no dataset.
@@ -607,3 +618,4 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 | 2026-12-02 | IA (Claude) | **ADR-029**: reorganização para apresentação — `dataset/` → `ml/`, dados em `data/`, docs em `docs/`, `ml/config.py` com caminhos, `pyproject.toml` + instalação editável (sem `sys.path.insert`), dependências fixadas, CI e licença MIT. Removido o RF de pace duplicado; `xboost.py` → `xgboost_tempo.py`. ADR-028 anotada. |
 | 2026-12-02 | IA (Claude) | **ADR-030**: recorte versionado da fonte externa (`data/external/`, ~11 MB) para o deploy no Streamlit Community Cloud; validação idêntica à do CSV completo. Config de deploy (`.streamlit/config.toml`, `packages.txt`). |
 | 2026-12-02 | IA (Claude) | **ADR-031** substitui ADR-030: versionada só a tabela de desfecho de 21 km (~370 KB) em vez do recorte bruto (11 MB); pico de memória do app 1,6 GB → ~0,9 GB. |
+| 2026-12-02 | IA (Claude) | **ADR-032**: protocolo dos 8 modelos e modelos da Comparação pré-calculados em `data/precalculado/` com impressão digital do código; números idênticos; pico do app ~0,91 → ~0,55 GB, Validação ~90 s → ~1,4 s. |
