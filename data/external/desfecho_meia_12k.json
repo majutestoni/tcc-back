@@ -1,0 +1,11 @@
+{
+  "max_atletas": 12000,
+  "fonte": {
+    "fonte": "long-distance-2019-d",
+    "corridas": 1561437,
+    "atletas": 11590,
+    "tem_fc": false,
+    "tem_elevacao": false
+  },
+  "corridas_validas": 1550698
+}

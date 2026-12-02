@@ -25,7 +25,7 @@ ETAPAS = [
         ),
         "detalhe": """
 - Base primária: `data/raw/strava_kaggle.csv`
-- Fonte externa (desfecho 21 km): recorte long-distance em `data/external/` (ADR-030)
+- Fonte externa (desfecho 21 km): tabela de desfecho pré-calculada em `data/external/` (ADR-031)
 - Sem desfecho na base Kaggle → só dá para medir *imitação* de hábito (ADR-018)
         """,
         "tela": None,

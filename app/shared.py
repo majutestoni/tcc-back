@@ -640,10 +640,11 @@ def fonte_externa_disponivel() -> tuple[bool, str]:
     faria a tela seguir dizendo "indisponível" depois do download.
     """
     from ml import config
-    from ml.fontes.long_distance import caminho_long_distance, diretorio_dados, recorte_cobre
+    from ml.experimentos.desfecho_versionado import desfecho_versionado_disponivel
+    from ml.fontes.long_distance import caminho_long_distance, diretorio_dados
 
-    if recorte_cobre(2019, "d", config.MAX_ATLETAS_RECORTE):
-        return True, relativo_a_raiz(config.CAMINHO_RECORTE_LONG_DISTANCE)
+    if desfecho_versionado_disponivel():
+        return True, relativo_a_raiz(config.CAMINHO_DESFECHO_MEIA)
     try:
         caminho_long_distance(2019, "d")
         return True, str(diretorio_dados())
@@ -653,20 +654,24 @@ def fonte_externa_disponivel() -> tuple[bool, str]:
 
 @st.cache_data(persist="disk")
 def desfecho_meia(max_atletas: int = 12000) -> dict:
-    """Item 3 (ADR-018): desfecho de meia maratona + features de preparo."""
-    from ml.constants import DISTANCIA_MEIA_KM
-    from ml.experimentos.desfecho import montar_tabela_desfecho, resumo_desfecho
-    from ml.fontes import carregar_long_distance
+    """Item 3 (ADR-018): desfecho de meia maratona + features de preparo (ADR-030)."""
+    from ml.experimentos.desfecho import resumo_desfecho
+    from ml.experimentos.desfecho_versionado import (
+        calcular_desfecho_meia,
+        carregar_desfecho_versionado,
+        desfecho_versionado_disponivel,
+    )
 
-    fonte = carregar_long_distance(max_atletas=max_atletas)
-    df = preprocessar(fonte.df)
-    tabela = montar_tabela_desfecho(df, distancia_km=DISTANCIA_MEIA_KM)
+    if desfecho_versionado_disponivel(max_atletas):
+        tabela, metadados = carregar_desfecho_versionado()
+    else:
+        tabela, metadados = calcular_desfecho_meia(max_atletas)
 
     return {
         "tabela": tabela,
         "resumo": resumo_desfecho(tabela) if tabela.height else {},
-        "fonte": fonte.resumo(),
-        "corridas_validas": df.height,
+        "fonte": metadados["fonte"],
+        "corridas_validas": metadados["corridas_validas"],
     }
 
 
