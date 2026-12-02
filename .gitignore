@@ -5,6 +5,7 @@
 __pycache__/
 *.pyc
 .venv/
+.pytest_cache/
 
 # Jupyter
 .ipynb_checkpoints/
@@ -12,8 +13,18 @@ __pycache__/
 # SO
 .DS_Store
 
+# Editores e assistentes de IA
+.vscode/
+.idea/
+.claude/
+.cursor/
+CLAUDE.md
+
 # Streamlit — cache persistido em disco (@st.cache_data persist="disk")
 .streamlit/cache/
 
 # Material de terceiros (TCCs de referência da FURB) — não versionar
 referencias/
+
+# Rascunho do texto do TCC
+meutcc.docx
