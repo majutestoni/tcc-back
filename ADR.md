@@ -253,7 +253,7 @@ Execução: `streamlit run app/Home.py`.
 **Contexto:** ADR-011 introduziu o Streamlit como vitrine, mas apenas com Recomendação de Treino, Atletas e Histórico. Os notebooks (`notebooks/`) concentram os gráficos e análises importantes do TCC (EDA, clusterização, recomendação por cluster, comparação de modelos) e são ruins para apresentação. A usuária pediu para **trazer os notebooks para o Streamlit**, separando por telas na mesma divisão do Jupyter, sem remover os notebooks.
 **Decisão:** Criar **uma página Streamlit por notebook**, espelhando as seções (headers) de cada um:
 - `app/pages/2_Visualizacao_Dataset.py` ← `notebooks/visualizacao_dataset.ipynb` (resumo estatístico, impacto da normalização, painel EDA, relações dos modelos, gráficos individuais, posição multidimensional do atleta — radar + coordenadas paralelas).
-- `app/pages/3_Comparacao_Modelos.py` ← `notebooks/comparacao_modelos.ipynb` (tabela comparativa, scatter de regressão pace/tempo, MAE/R², **detalhes por modelo** — coeficientes/importâncias/previsão-exemplo + **relatório de classificação** do RF de treino —, erro de distribuição, F1-macro e matriz de confusão do RF de treino, **teste de recomendação** — parâmetros calibrados + gráfico atual×meta por atleta (`plotar_recomendacao_atleta`) + amostra —, comparação de tipos recomendados e resumo do melhor por categoria).
+- `app/pages/3_Comparacao_Modelos.py` ← `notebooks/comparacao_modelos.ipynb` (tabela comparativa, scatter de regressão pace/tempo, MAE/R², **detalhes por modelo** — coeficientes/importâncias/previsão-exemplo — e resumo do melhor por categoria). *Atualizado por ADR-028: a parte de recomendação de treino foi removida desta tela.*
 - `app/pages/4_Categorizacao_Corredores.py` ← `notebooks/categorizacao_corredores.ipynb` (KMeans por gênero k=2, **testes de escolha de features × k** com sugestão automática e curvas de silhouette, tabela descritiva, scatter com centróides, **validação interna completa** — silhouette/Davies-Bouldin/Calinski-Harabasz + estabilidade ARI + grid de k=2..7 + silhouette por atleta —, **validação externa** — ARI/NMI/homogeneidade/completude/V-measure vs perfil por regras + tabelas de contingência —, e fichas de atletas — tabela + visuais + ficha individual).
 
 O notebook `recomendacao_treino.ipynb` (recomendação **por cluster**) chegou a virar tela e foi **removida** a pedido da usuária; **reintroduzida em ADR-021** (`7_Recomendacao_por_Cluster.py` + loaders). A página `6_Recomendacao_Treino.py` segue com regras + Gemini (ADR-010/011) e, após ADR-021, também exibe a recomendação por cluster do atleta.
@@ -459,6 +459,14 @@ Novo pacote [dataset/fontes/](dataset/fontes/) com `FonteDados` (schema canônic
 
 ---
 
+### ADR-028 — Comparação de Modelos restrita a regressão (pace e tempo)
+**Status:** Aceita
+**Contexto:** A tela [3_Comparacao_Modelos.py](app/pages/3_Comparacao_Modelos.py) (ADR-015) ainda exibia a comparação de **recomendação de treino** — “Regras vs Random Forest”, matriz de confusão do RF, “Teste de recomendação — atual vs meta por atleta”, parâmetros calibrados e “Tipos recomendados”. Desde ADR-024 a recomendação é **exclusivamente por cluster**, e a avaliação válida dela vive na tela **Validação da recomendação** (ADR-022/025/026) com o protocolo corrigido de ADR-017. Manter a versão antiga em paralelo expunha, numa tela de apresentação, um caminho de recomendação já demovido e com métricas infladas.
+**Decisão:** A tela passa a mostrar **só os 6 modelos de regressão** (pace e tempo). Removidas as seções de recomendação de treino, a matriz de confusão/relatório de classificação e a linha `treino` do resumo por categoria; o texto de abertura aponta para a tela de Validação. `executar_modelos` em `app/shared.py` **não muda** (continua treinando os 8 modelos, cache de ADR-016 preservado) — a tela filtra as chaves de regressão.
+**Consequências:** A comparação de recomendação existe em um único lugar (Validação da recomendação). A tela continua sendo porte do notebook para as regressões, com o aviso de protocolo de ADR-020 mantido.
+
+---
+
 ## 4. Convenções
 
 - **Idioma do código:** nomes de funções, variáveis e domínio em **português** (padrão atual do repo: `treina_modelo`, `montar_perfil_atletas`, `calibrar_parametros`). Docstrings em português.
@@ -492,14 +500,15 @@ Novo pacote [dataset/fontes/](dataset/fontes/) com `FonteDados` (schema canônic
 | Onde ver o fluxo completo na demo? | Tela **Fluxo do sistema** (ADR-027) — mapa, etapas, tomada de decisão e “por quês”; texto completo em `FLUXO.md`. |
 | Qual a meta do cluster? | `META_POR_PERFIL` alcançável (ADR-026): `volume_alto` ≈ 45/28/17/10; `volume_moderado` ≈ 42/22/22/14 (% leve/longão/ritmo/intervalado). |
 | Por que a tela de Comparação de Modelos mostra números diferentes da tela de Protocolo? | De propósito (ADR-020). A primeira é porte do notebook e usa o split antigo; a segunda usa o protocolo corrigido de ADR-017. As duas coexistem com a diferença rotulada. |
-| Quantas telas o app tem? | 8 (ADR-023/025): Home, Visualização, Comparação de Modelos, Categorização, Atletas, Recomendação de Treino, Histórico, Validação da recomendação. |
+| A tela de Comparação de Modelos compara recomendação de treino? | Não (ADR-028). Só regressão de pace e tempo. A comparação da recomendação fica na tela **Validação da recomendação**. |
+| Quantas telas o app tem? | **9** (verificado em `app/pages/` em 2026-11-22): Home, Fluxo do Sistema (ADR-027), Visualização, Comparação de Modelos, Categorização, Atletas, Recomendação de Treino, Histórico, Validação da recomendação. A resposta anterior ("8") era de antes de ADR-027. |
 | A recomendação usa os clusters? | Sim — **só** cluster (ADR-024): demo, Gemini, Protocolo e `model_main`. |
 | Onde fica a fonte externa de validação? | `$DIRETORIO_DADOS_EXTERNOS` (padrão `~/.cache/tcc-back-2/dados`); baixe com `bash scripts/baixar_long_distance.sh` (ADR-018). Não versionada, 2,3 GB. |
 | A regra de ADR-007 funciona? | Não como está: emite `leve` em 76% dos casos e perde de `sempre_leve` no protocolo de ADR-017. A causa é a `META` inalcançável (ADR-019). |
 | Posso trocar os valores de `META`? | Não sem identificação estatística. ADR-019 mostrou que a meta ótima não é identificável (IC de `longao` de 0,13 a 0,42). O problema é o **nível** de `leve`, não os quatro números. |
 | O projeto tem variável de desfecho? | Sim, na fonte externa: melhor tempo de **21 km** (principal, público amador) e maratona verificada via `major` (robustez). Ver ADR-018. |
 | Posso rodar o pipeline sem FC? | Sim (ADR-018). `preprocessar` detecta FC ausente/constante e adapta; `intervalado` passa a usar só pace. |
-| Como rodar os testes? | `pytest tests/` (ou `python -m pytest tests/`). |
+| Como rodar os testes? | `pytest tests/` (ou `python -m pytest tests/`). São **74 testes** em 8 arquivos (verificado em 2026-11-22). |
 | Onde entender os experimentos sem jargão? | [GUIA-EXPERIMENTOS.md](GUIA-EXPERIMENTOS.md) — conclusões em português simples, glossário estatístico, o que cada tela responde e perguntas de banca. Este ADR é o registro do *porquê*; o guia é a explicação. |
 
 ---
@@ -546,3 +555,5 @@ Novo pacote [dataset/fontes/](dataset/fontes/) com `FonteDados` (schema canônic
 | 2026-10-20 | IA (Composer) | ADR-026: aba 2 renomeada para *Por que F1 baixo não importa*; ranking/matriz em expanders. |
 | 2026-10-26 | IA (Composer) | ADR-026: aba 1 com veredito em linguagem simples, gráfico de tercis e 3 atletas exemplo (alta/média/baixa aderência). |
 | 2026-10-26 | IA (Composer) | **ADR-027**: tela `1_Fluxo_do_Sistema` — mapa do pipeline e tomada de decisão (`FLUXO.md` no Streamlit). |
+| 2026-11-22 | IA (Claude) | Correção de divergências entre o ADR e o código, encontradas ao redigir a Seção 3.3 do TCC: a FAQ dizia 8 telas (o diretório `app/pages/` tem 8 páginas + Home = **9**, desde ADR-027) e o histórico de 2026-09-29 registrava 59 testes (`pytest` coleta e aprova **74** em 8 arquivos). Nenhuma decisão de arquitetura foi alterada. |
+| 2026-11-16 | IA (Claude) | **ADR-028**: removida toda a parte de recomendação de treino da tela `3_Comparacao_Modelos` (Regras vs RF, matriz de confusão, teste atual×meta, tipos recomendados, linha `treino` do resumo). A tela passa a comparar só regressão; ADR-015 anotada. |

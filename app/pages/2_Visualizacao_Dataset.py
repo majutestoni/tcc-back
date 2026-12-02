@@ -11,14 +11,23 @@ import matplotlib.pyplot as plt
 import polars as pl
 import streamlit as st
 
-from app.shared import CSV_PADRAO, carregar_df, carregar_df_raw, perfil_multidim
+from app.shared import (
+    CSV_PADRAO,
+    carregar_df,
+    carregar_df_raw,
+    perfil_multidim,
+    tabela_perfil_regras,
+)
 from dataset.analise import (
     distribuicao_anual,
     distribuicao_por_genero,
+    limiares_tercis_pace,
     moda_distancia_km,
     plotar_atletas_por_genero,
     plotar_corridas_por_genero,
     plotar_distribuicao_anual,
+    plotar_pace_tercis_por_genero,
+    tabela_nivel_pace_por_genero,
     plotar_coordenadas_paralelas,
     plotar_distribuicao_tipo_treino,
     plotar_histograma_distancia,
@@ -113,6 +122,42 @@ plotar_corridas_por_genero(df, ax=axes[0])
 plotar_atletas_por_genero(df, ax=axes[1])
 fig.tight_layout()
 st.pyplot(fig)
+
+# --- Pace por gênero e limiares dos tercis ----------------------------------
+st.header("Pace mediano por gênero e limiares dos tercis")
+st.caption(
+    "Cada atleta entra uma vez, pelo seu pace mediano (saída de "
+    "`definir_perfil_atleta`). As linhas tracejadas são os quantis 0,33 e 0,66 "
+    "que definem os níveis `rapido | intermediario | recreativo` (ADR-005)."
+)
+
+perfil_regras = tabela_perfil_regras()
+p33, p66 = limiares_tercis_pace(perfil_regras)
+
+col_a, col_b = st.columns(2)
+col_a.metric("Limiar rápido → intermediário", f"{p33:.3f} min/km".replace(".", ","))
+col_b.metric("Limiar intermediário → recreativo", f"{p66:.3f} min/km".replace(".", ","))
+
+fig, ax = plt.subplots(figsize=(12, 6))
+plotar_pace_tercis_por_genero(perfil_regras, ax=ax)
+fig.tight_layout()
+st.pyplot(fig)
+
+st.caption("Atletas por gênero em cada tercil de pace:")
+st.dataframe(
+    tabela_nivel_pace_por_genero(perfil_regras)
+    .rename(
+        {
+            "genero": "Gênero",
+            "rapido": "Rápido",
+            "intermediario": "Intermediário",
+            "recreativo": "Recreativo",
+        }
+    )
+    .to_pandas(),
+    width="stretch",
+    hide_index=True,
+)
 
 # --- Painel exploratório ----------------------------------------------------
 st.header("Painel exploratório (6 gráficos)")
