@@ -493,7 +493,7 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 **Consequências:** Comandos passam a ser `python -m ml.models.model_main` e `python -m ml.experimentos …`. App, notebooks, CLI e testes funcionam independentemente do diretório de execução. Entradas antigas do Histórico de Atualizações citam os caminhos anteriores; a tabela acima faz a correspondência. A tela Comparação de Modelos perde a linha “Random Forest Regressor (pace)”.
 
 ### ADR-030 — Recorte versionado da fonte externa para deploy
-**Status:** Aceita
+**Status:** Substituída por ADR-031 (o recorte de 1,5 M corridas ainda custava ~1 GB de RAM para pré-processar).
 **Contexto:** A demo vai ser publicada no Streamlit Community Cloud com a tela de Validação funcionando. A evidência por desfecho (ADR-018/026) dependia dos CSVs externos (2,3 GB, fora do repositório), inviáveis no deploy. Medido: o app lê só `run_ww_2019_d.csv` filtrado a `athlete < 12000` — 1.561.437 corridas de 11.590 atletas, ~132 MB em memória e **~11 MB em Parquet (zstd)**; ler o CSV completo chega a ~1,4 GB de pico de RAM.
 **Decisão:**
 - Versionar o recorte em `data/external/long_distance_2019_d_12k.parquet` (licença CC BY 4.0 permite redistribuição com atribuição, feita no README). Caminho e limite em `ml/config.py` (`CAMINHO_RECORTE_LONG_DISTANCE`, `MAX_ATLETAS_RECORTE`).
@@ -501,6 +501,15 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 - `scripts/gerar_recorte_long_distance.py` regenera o recorte a partir do CSV.
 - Deploy: `.streamlit/config.toml`, `packages.txt` (`libgomp1` para o XGBoost); `GEMINI_API_KEY` via Secrets (segredos de raiz viram variáveis de ambiente). `gemini/config.py` passa a ler o `.env` da raiz do repositório (ADR-029).
 **Consequências:** Validação idêntica à do CSV — tabela de desfecho (6.821 atletas × 18 colunas) e resumo de aderência comparados e iguais (99 / 101 / 105 min por tercil; correlação 0,1397). A tela de Validação e a CLI (`--max-atletas` padrão 8000) funcionam sem download; a base completa só é necessária para limites acima de 12.000 ou para 2020/semanal.
+
+### ADR-031 — Tabela de desfecho pré-calculada no lugar do recorte bruto
+**Status:** Aceita
+**Contexto:** Com o recorte de ADR-030, a tela de Validação ainda lia e pré-processava 1.561.437 corridas a cada início do servidor: pico de **~1,08 GB** só nessa etapa (1,12 GB na tela inteira; 1,6 GB com todas as telas no mesmo processo). O app, porém, só consome a saída de `montar_tabela_desfecho` — um atleta por linha.
+**Decisão:**
+- Versionar apenas a **tabela de desfecho de 21 km** (`data/external/desfecho_meia_12k.parquet`, 6.821 atletas × 18 colunas, ~370 KB) e seus metadados (`desfecho_meia_12k.json`: resumo da fonte e corridas válidas). Removido o recorte de 11 MB.
+- Novo módulo `ml/experimentos/desfecho_versionado.py` (`calcular_desfecho_meia`, `carregar_desfecho_versionado`, `desfecho_versionado_disponivel`). `desfecho_meia` em `app/shared.py` lê a tabela pronta quando `max_atletas == 12000`; caso contrário, calcula a partir do CSV como antes. `carregar_long_distance` volta ao comportamento anterior a ADR-030.
+- `scripts/gerar_desfecho_versionado.py` regenera os arquivos a partir do CSV completo.
+**Consequências:** Tabela idêntica à calculada do CSV (comparada coluna a coluna). Pico de memória medido sem a base completa e sem cache: tela de Validação **1,12 GB → ~0,80 GB**; todas as telas no mesmo processo **1,6 GB → ~0,91 GB**. O restante da tela de Validação vem de `avaliacao_protocolo` (8 modelos com `GroupKFold`, ~0,7 GB e ~78 s), mantido para não alterar os números. A CLI de experimentos (`--max-atletas`, padrão 8000) continua exigindo a base completa (`scripts/baixar_long_distance.sh`).
 
 ---
 
@@ -597,3 +606,4 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 | 2026-11-16 | IA (Claude) | **ADR-028**: removida toda a parte de recomendação de treino da tela `3_Comparacao_Modelos` (Regras vs RF, matriz de confusão, teste atual×meta, tipos recomendados, linha `treino` do resumo). A tela passa a comparar só regressão; ADR-015 anotada. |
 | 2026-12-02 | IA (Claude) | **ADR-029**: reorganização para apresentação — `dataset/` → `ml/`, dados em `data/`, docs em `docs/`, `ml/config.py` com caminhos, `pyproject.toml` + instalação editável (sem `sys.path.insert`), dependências fixadas, CI e licença MIT. Removido o RF de pace duplicado; `xboost.py` → `xgboost_tempo.py`. ADR-028 anotada. |
 | 2026-12-02 | IA (Claude) | **ADR-030**: recorte versionado da fonte externa (`data/external/`, ~11 MB) para o deploy no Streamlit Community Cloud; validação idêntica à do CSV completo. Config de deploy (`.streamlit/config.toml`, `packages.txt`). |
+| 2026-12-02 | IA (Claude) | **ADR-031** substitui ADR-030: versionada só a tabela de desfecho de 21 km (~370 KB) em vez do recorte bruto (11 MB); pico de memória do app 1,6 GB → ~0,9 GB. |

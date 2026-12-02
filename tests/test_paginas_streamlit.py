@@ -75,14 +75,14 @@ def test_fonte_externa_indisponivel_nao_levanta(monkeypatch):
     from ml import config
 
     monkeypatch.setenv("DIRETORIO_DADOS_EXTERNOS", "/caminho/que/nao/existe")
-    monkeypatch.setattr(config, "CAMINHO_RECORTE_LONG_DISTANCE", Path("/nao/existe.parquet"))
+    monkeypatch.setattr(config, "CAMINHO_DESFECHO_MEIA", Path("/nao/existe.parquet"))
 
     disponivel, diretorio = fonte_externa_disponivel()
     assert disponivel is False
     assert "nao/existe" in diretorio
 
 
-def test_recorte_versionado_habilita_fonte_externa_sem_csv(monkeypatch):
+def test_desfecho_versionado_habilita_validacao_sem_csv(monkeypatch):
     from app.shared import fonte_externa_disponivel
 
     monkeypatch.setenv("DIRETORIO_DADOS_EXTERNOS", "/caminho/que/nao/existe")

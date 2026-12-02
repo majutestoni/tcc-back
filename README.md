@@ -76,16 +76,16 @@ A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https:
 | Pipeline pela linha de comando | `python -m ml.models.model_main` |
 | Experimentos do TCC | `python -m ml.experimentos tudo` (ou `protocolo`, `baselines`, `desfecho`, `meta`) |
 | Recomendação via Gemini | `python -m gemini.recomendacao <athlete_id>` |
-| Baixar a base externa completa (~2,3 GB, opcional) | `bash scripts/baixar_long_distance.sh` |
+| Baixar a base externa completa (~2,3 GB, só para a CLI) | `bash scripts/baixar_long_distance.sh` |
 | Notebooks | `jupyter notebook notebooks/` |
 
-A validação por desfecho usa um recorte versionado da base externa (`data/external/`, ~11 MB), então funciona sem download. A base completa só é necessária para rodar os experimentos com mais de 12.000 atletas. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
+A tela de Validação usa a tabela de desfecho pré-calculada em `data/external/` (~370 KB), então funciona sem download. A base completa só é necessária para rodar a CLI de experimentos. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
 
 ---
 
 ## Deploy (Streamlit Community Cloud)
 
-O repositório já está pronto para o [Streamlit Community Cloud](https://share.streamlit.io): dependências em `requirements.txt`, configuração em `.streamlit/config.toml` e dados versionados, inclusive os da validação.
+O repositório já está pronto para o [Streamlit Community Cloud](https://share.streamlit.io): dependências em `requirements.txt`, configuração em `.streamlit/config.toml` e dados versionados, inclusive os da validação. Com todas as telas abertas, o app usa cerca de 0,9 GB de RAM.
 
 1. Em [share.streamlit.io](https://share.streamlit.io), entre com o GitHub e clique em **Create app**.
 2. Repositório `majutestoni/tcc-back`, branch `main`, arquivo principal `app/Home.py`.
@@ -116,7 +116,7 @@ O cache do Streamlit não sobrevive a reinícios do servidor: a primeira abertur
 ├── gemini/               # Recomendação via LLM (features, prompt, saída estruturada)
 ├── data/
 │   ├── raw/              #   base primária (Strava/Kaggle)
-│   ├── external/         #   recorte da base de validação (Parquet)
+│   ├── external/         #   tabela de desfecho pré-calculada (validação)
 │   └── output/           #   planilhas geradas pela demo
 ├── notebooks/            # Exploração em Jupyter
 ├── tests/                # pytest
@@ -140,7 +140,7 @@ O cache do Streamlit não sobrevive a reinícios do servidor: a primeira abertur
 ## Dados
 
 - **Base primária:** [running-races-strava](https://www.kaggle.com/datasets/olegoaer/running-races-strava) (Kaggle), versionada em `data/raw/strava_kaggle.csv`.
-- **Base de validação:** [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (Kaggle, CC BY 4.0). O recorte usado pela validação (2019, registros diários, atletas com ID < 12.000) está em `data/external/` e pode ser regenerado com `python scripts/gerar_recorte_long_distance.py`.
+- **Base de validação:** [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (Kaggle, CC BY 4.0). A tabela de desfecho usada pela validação (2019, registros diários, atletas com ID < 12.000) está em `data/external/` e pode ser regenerada com `python scripts/gerar_desfecho_versionado.py`.
 
 ## Licença
 
