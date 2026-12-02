@@ -12,8 +12,12 @@ Diferenças de schema tratadas aqui:
 - não há FC nem elevação → colunas criadas nulas (o pipeline detecta, ADR-003)
 - painel denso: dias sem corrida vêm com `distance = 0` e são descartados
 
-Os arquivos não são versionados (2,3 GB). Baixe com `bash scripts/baixar_long_distance.sh`
+Os CSVs não são versionados (2,3 GB). Baixe com `bash scripts/baixar_long_distance.sh`
 ou aponte `DIRETORIO_DADOS_EXTERNOS` para onde eles já estão.
+
+O recorte usado pelo app (2019, diário, atletas com ID < 12.000) é versionado em
+Parquet (`CAMINHO_RECORTE_LONG_DISTANCE`, ~12 MB) e tem precedência sobre o CSV
+quando cobre o pedido. Regenere com `python scripts/gerar_recorte_long_distance.py`.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from pathlib import Path
 
 import polars as pl
 
+from ml import config
 from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
@@ -66,6 +71,17 @@ def caminho_long_distance(ano: int = 2019, frequencia: str = "d") -> Path:
             "Rode `bash scripts/baixar_long_distance.sh` ou defina DIRETORIO_DADOS_EXTERNOS."
         )
     return caminho
+
+
+def recorte_cobre(ano: int, frequencia: str, max_atletas: int | None) -> bool:
+    """O Parquet versionado contém tudo o que o pedido precisa?"""
+    return (
+        ano == 2019
+        and frequencia == "d"
+        and max_atletas is not None
+        and max_atletas <= config.MAX_ATLETAS_RECORTE
+        and config.CAMINHO_RECORTE_LONG_DISTANCE.exists()
+    )
 
 
 def scan_long_distance(
@@ -112,7 +128,12 @@ def carregar_long_distance(
     `max_atletas` limita por ID (os IDs são inteiros densos de 0 a 36.411), o
     que dá uma amostra reprodutível e barata para desenvolvimento.
     """
-    lz = scan_long_distance(ano, frequencia, manter_extras=manter_extras)
+    if recorte_cobre(ano, frequencia, max_atletas):
+        lz = pl.scan_parquet(config.CAMINHO_RECORTE_LONG_DISTANCE)
+        if not manter_extras:
+            lz = lz.drop(COLUNAS_EXTRA)
+    else:
+        lz = scan_long_distance(ano, frequencia, manter_extras=manter_extras)
     if max_atletas is not None:
         lz = lz.filter(pl.col(COL_ATHLETE) < max_atletas)
 

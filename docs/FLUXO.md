@@ -6,7 +6,7 @@ Documentos irmãos (não substituem este texto):
 
 | Arquivo | Papel |
 |---------|--------|
-| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…029) |
+| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…030) |
 | [GUIA-EXPERIMENTOS.md](GUIA-EXPERIMENTOS.md) | Conclusões em português simples + perguntas de banca |
 | [SPEC-BACKEND-ORQUESTRADOR.md](SPEC-BACKEND-ORQUESTRADOR.md) | Como o backend vai conectar Strava ↔ este ML ↔ frontend |
 
@@ -82,8 +82,9 @@ Não há OAuth Strava aqui. A base **primária** é um dump público do Kaggle:
 
 A base Kaggle **não tem** resultado de meia/maratona. Para medir se treinar “melhor” se associa a correr mais rápido, usamos:
 
-- [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (~2,3 GB, **não versionada**)
-- Download: `bash scripts/baixar_long_distance.sh`
+- [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (CC BY 4.0)
+- Versionado: recorte usado pelo app e pela CLI em `data/external/long_distance_2019_d_12k.parquet` (2019, diário, IDs < 12.000; ~11 MB, ADR-030)
+- Base completa (~2,3 GB, não versionada), só para limites maiores: `bash scripts/baixar_long_distance.sh`
 - Adaptador: `ml/fontes/long_distance.py` (schema canônico, pode não ter FC)
 
 **Por quê segunda fonte?** Sem variável de desfecho, só dá para medir se o sistema *imita* o hábito do Strava — e imitar hábito ruim não prova que o conselho é bom (ADR-018).
@@ -300,7 +301,6 @@ CLI:
 ```bash
 python -m ml.experimentos protocolo
 python -m ml.experimentos baselines
-bash scripts/baixar_long_distance.sh
 python -m ml.experimentos desfecho --max-atletas 12000
 python -m ml.experimentos meta --max-atletas 12000
 python -m ml.experimentos tudo

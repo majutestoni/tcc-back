@@ -76,10 +76,26 @@ A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https:
 | Pipeline pela linha de comando | `python -m ml.models.model_main` |
 | Experimentos do TCC | `python -m ml.experimentos tudo` (ou `protocolo`, `baselines`, `desfecho`, `meta`) |
 | Recomendação via Gemini | `python -m gemini.recomendacao <athlete_id>` |
-| Baixar a base externa de validação (~2,3 GB) | `bash scripts/baixar_long_distance.sh` |
+| Baixar a base externa completa (~2,3 GB, opcional) | `bash scripts/baixar_long_distance.sh` |
 | Notebooks | `jupyter notebook notebooks/` |
 
-A aba de eficácia da tela **Validação da recomendação** e os experimentos de desfecho precisam da base externa. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
+A validação por desfecho usa um recorte versionado da base externa (`data/external/`, ~11 MB), então funciona sem download. A base completa só é necessária para rodar os experimentos com mais de 12.000 atletas. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
+
+---
+
+## Deploy (Streamlit Community Cloud)
+
+O repositório já está pronto para o [Streamlit Community Cloud](https://share.streamlit.io): dependências em `requirements.txt`, configuração em `.streamlit/config.toml` e dados versionados, inclusive os da validação.
+
+1. Em [share.streamlit.io](https://share.streamlit.io), entre com o GitHub e clique em **Create app**.
+2. Repositório `majutestoni/tcc-back`, branch `main`, arquivo principal `app/Home.py`.
+3. Em **Advanced settings**, escolha **Python 3.13** e, para habilitar o Gemini, cole em **Secrets**:
+   ```toml
+   GEMINI_API_KEY = "sua-chave"
+   ```
+4. Clique em **Deploy**. Cada push na `main` atualiza o app.
+
+O cache do Streamlit não sobrevive a reinícios do servidor: a primeira abertura da tela de Validação leva cerca de 1 minuto. O histórico de recomendações gravado no servidor também é temporário.
 
 ---
 
@@ -100,6 +116,7 @@ A aba de eficácia da tela **Validação da recomendação** e os experimentos d
 ├── gemini/               # Recomendação via LLM (features, prompt, saída estruturada)
 ├── data/
 │   ├── raw/              #   base primária (Strava/Kaggle)
+│   ├── external/         #   recorte da base de validação (Parquet)
 │   └── output/           #   planilhas geradas pela demo
 ├── notebooks/            # Exploração em Jupyter
 ├── tests/                # pytest
@@ -123,7 +140,7 @@ A aba de eficácia da tela **Validação da recomendação** e os experimentos d
 ## Dados
 
 - **Base primária:** [running-races-strava](https://www.kaggle.com/datasets/olegoaer/running-races-strava) (Kaggle), versionada em `data/raw/strava_kaggle.csv`.
-- **Base de validação:** [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (Kaggle, CC BY 4.0), baixada sob demanda e não versionada.
+- **Base de validação:** [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (Kaggle, CC BY 4.0). O recorte usado pela validação (2019, registros diários, atletas com ID < 12.000) está em `data/external/` e pode ser regenerado com `python scripts/gerar_recorte_long_distance.py`.
 
 ## Licença
 
