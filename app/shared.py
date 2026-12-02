@@ -505,25 +505,10 @@ def silhouette_amostras(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
 
 
 @st.cache_data(persist="disk")
-def executar_modelos(caminho: Path | str = CSV_PADRAO) -> dict:
-    from ml.models.previsao_pace.linear_regression import treina_linear_regression
-    from ml.models.previsao_pace.random_forest import treina_random_forest
-    from ml.models.previsao_tempo.random_forest import treina_random_tempo
-    from ml.models.previsao_tempo.regressao_linear import treina_regressao_tempo
-    from ml.models.previsao_tempo.xgboost_tempo import treina_xgboost_tempo
-    from ml.models.previsao_treino.model import treina_modelo
-    from ml.models.previsao_treino.random_forest import treina_rf_recomendacao
+def executar_modelos() -> dict:
+    from ml.precalculo import obter
 
-    df = carregar_df(caminho)
-    return {
-        "lr_pace": treina_linear_regression(df, plotar=False, verbose=False),
-        "rf_pace": treina_random_forest(df, plotar=False, verbose=False),
-        "lr_tempo": treina_regressao_tempo(df, plotar=False, verbose=False),
-        "rf_tempo": treina_random_tempo(df, plotar=False, verbose=False),
-        "xbt_tempo": treina_xgboost_tempo(df, plotar=False, verbose=False),
-        "regras": treina_modelo(df, plotar=False, verbose=False),
-        "rf_treino": treina_rf_recomendacao(df, plotar=False, verbose=False),
-    }
+    return obter("modelos_regressao")
 
 
 # --- Protocolo experimental e experimentos (ADR-017/018/019) ---
@@ -532,22 +517,11 @@ def executar_modelos(caminho: Path | str = CSV_PADRAO) -> dict:
 
 
 @st.cache_data(persist="disk")
-def avaliacao_protocolo(caminho: Path | str = CSV_PADRAO) -> dict:
-    """Item 1 (ADR-017): os 8 modelos sob particionamento agrupado por atleta."""
-    from ml.avaliacao.comparacao import (
-        avaliar_todos,
-        comparar_por_categoria,
-        tabela_comparacoes,
-        tabela_comparativa,
-    )
+def avaliacao_protocolo() -> dict:
+    """Item 1 (ADR-017): os 8 modelos sob particionamento agrupado por atleta (ADR-032)."""
+    from ml.precalculo import obter
 
-    resultados = avaliar_todos(carregar_df(caminho), verbose=False)
-    return {
-        "comparativa": tabela_comparativa(resultados),
-        "pareados": tabela_comparacoes(comparar_por_categoria(resultados)),
-        "ressalvas": {r.nome: r.observacao for r in resultados if r.observacao},
-        "protocolo": resultados[0].protocolo if resultados else "—",
-    }
+    return obter("protocolo")
 
 
 @st.cache_data(persist="disk")

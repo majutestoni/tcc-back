@@ -3,8 +3,11 @@
 [![Testes](https://github.com/majutestoni/tcc-back/actions/workflows/tests.yml/badge.svg)](https://github.com/majutestoni/tcc-back/actions/workflows/tests.yml)
 ![Python](https://img.shields.io/badge/python-3.11%2B-blue)
 [![Licença: MIT](https://img.shields.io/badge/licen%C3%A7a-MIT-green)](LICENSE)
+[![Abrir no Streamlit](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://tcc-maju.streamlit.app/)
 
 Serviço de Machine Learning do meu Trabalho de Conclusão de Curso (FURB). A partir do histórico de corridas exportado do Strava, o sistema limpa os dados, classifica cada treino, agrupa os corredores por perfil com KMeans, recomenda o próximo treino e **mede se essa recomendação se associa a um desempenho melhor em prova**.
+
+**Demo:** [tcc-maju.streamlit.app](https://tcc-maju.streamlit.app/)
 
 ![Tela de validação da recomendação](docs/figuras/app/validacao.png)
 
@@ -73,6 +76,7 @@ A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https:
 | Objetivo | Comando |
 |---|---|
 | Testes | `pytest` |
+| Regenerar resultados pré-calculados (após mudar `ml/`) | `python scripts/gerar_precalculados.py` |
 | Pipeline pela linha de comando | `python -m ml.models.model_main` |
 | Experimentos do TCC | `python -m ml.experimentos tudo` (ou `protocolo`, `baselines`, `desfecho`, `meta`) |
 | Recomendação via Gemini | `python -m gemini.recomendacao <athlete_id>` |
@@ -85,7 +89,7 @@ A tela de Validação usa a tabela de desfecho pré-calculada em `data/external/
 
 ## Deploy (Streamlit Community Cloud)
 
-O repositório já está pronto para o [Streamlit Community Cloud](https://share.streamlit.io): dependências em `requirements.txt`, configuração em `.streamlit/config.toml` e dados versionados, inclusive os da validação. Com todas as telas abertas, o app usa cerca de 0,9 GB de RAM.
+O repositório já está pronto para o [Streamlit Community Cloud](https://share.streamlit.io): dependências em `requirements.txt`, configuração em `.streamlit/config.toml` e dados versionados, inclusive os da validação. Os resultados mais pesados (protocolo dos 8 modelos e modelos de regressão) ficam pré-calculados em `data/precalculado/`: com todas as telas abertas, o app usa cerca de 0,55 GB de RAM e cada tela abre em poucos segundos.
 
 1. Em [share.streamlit.io](https://share.streamlit.io), entre com o GitHub e clique em **Create app**.
 2. Repositório `majutestoni/tcc-back`, branch `main`, arquivo principal `app/Home.py`.
@@ -95,7 +99,7 @@ O repositório já está pronto para o [Streamlit Community Cloud](https://share
    ```
 4. Clique em **Deploy**. Cada push na `main` atualiza o app.
 
-O cache do Streamlit não sobrevive a reinícios do servidor: a primeira abertura da tela de Validação leva cerca de 1 minuto. O histórico de recomendações gravado no servidor também é temporário.
+O histórico de recomendações gravado no servidor é temporário: volta ao estado do repositório a cada reinício.
 
 ---
 
@@ -117,6 +121,7 @@ O cache do Streamlit não sobrevive a reinícios do servidor: a primeira abertur
 ├── data/
 │   ├── raw/              #   base primária (Strava/Kaggle)
 │   ├── external/         #   tabela de desfecho pré-calculada (validação)
+│   ├── precalculado/     #   resultados do protocolo e dos modelos (ADR-032)
 │   └── output/           #   planilhas geradas pela demo
 ├── notebooks/            # Exploração em Jupyter
 ├── tests/                # pytest

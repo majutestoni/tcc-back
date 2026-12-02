@@ -6,7 +6,7 @@ Documentos irmãos (não substituem este texto):
 
 | Arquivo | Papel |
 |---------|--------|
-| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…031) |
+| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…032) |
 | [GUIA-EXPERIMENTOS.md](GUIA-EXPERIMENTOS.md) | Conclusões em português simples + perguntas de banca |
 | [SPEC-BACKEND-ORQUESTRADOR.md](SPEC-BACKEND-ORQUESTRADOR.md) | Como o backend vai conectar Strava ↔ este ML ↔ frontend |
 
