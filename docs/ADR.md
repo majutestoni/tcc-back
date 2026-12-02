@@ -492,6 +492,16 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 
 **Consequências:** Comandos passam a ser `python -m ml.models.model_main` e `python -m ml.experimentos …`. App, notebooks, CLI e testes funcionam independentemente do diretório de execução. Entradas antigas do Histórico de Atualizações citam os caminhos anteriores; a tabela acima faz a correspondência. A tela Comparação de Modelos perde a linha “Random Forest Regressor (pace)”.
 
+### ADR-030 — Recorte versionado da fonte externa para deploy
+**Status:** Aceita
+**Contexto:** A demo vai ser publicada no Streamlit Community Cloud com a tela de Validação funcionando. A evidência por desfecho (ADR-018/026) dependia dos CSVs externos (2,3 GB, fora do repositório), inviáveis no deploy. Medido: o app lê só `run_ww_2019_d.csv` filtrado a `athlete < 12000` — 1.561.437 corridas de 11.590 atletas, ~132 MB em memória e **~11 MB em Parquet (zstd)**; ler o CSV completo chega a ~1,4 GB de pico de RAM.
+**Decisão:**
+- Versionar o recorte em `data/external/long_distance_2019_d_12k.parquet` (licença CC BY 4.0 permite redistribuição com atribuição, feita no README). Caminho e limite em `ml/config.py` (`CAMINHO_RECORTE_LONG_DISTANCE`, `MAX_ATLETAS_RECORTE`).
+- `carregar_long_distance` usa o Parquet quando ele cobre o pedido (`recorte_cobre`: 2019, diário, `max_atletas <= 12000`); caso contrário, cai no CSV de sempre. `fonte_externa_disponivel` considera o recorte.
+- `scripts/gerar_recorte_long_distance.py` regenera o recorte a partir do CSV.
+- Deploy: `.streamlit/config.toml`, `packages.txt` (`libgomp1` para o XGBoost); `GEMINI_API_KEY` via Secrets (segredos de raiz viram variáveis de ambiente). `gemini/config.py` passa a ler o `.env` da raiz do repositório (ADR-029).
+**Consequências:** Validação idêntica à do CSV — tabela de desfecho (6.821 atletas × 18 colunas) e resumo de aderência comparados e iguais (99 / 101 / 105 min por tercil; correlação 0,1397). A tela de Validação e a CLI (`--max-atletas` padrão 8000) funcionam sem download; a base completa só é necessária para limites acima de 12.000 ou para 2020/semanal.
+
 ---
 
 ## 4. Convenções
@@ -586,3 +596,4 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 | 2026-11-22 | IA (Claude) | Correção de divergências entre o ADR e o código, encontradas ao redigir a Seção 3.3 do TCC: a FAQ dizia 8 telas (o diretório `app/pages/` tem 8 páginas + Home = **9**, desde ADR-027) e o histórico de 2026-09-29 registrava 59 testes (`pytest` coleta e aprova **74** em 8 arquivos). Nenhuma decisão de arquitetura foi alterada. |
 | 2026-11-16 | IA (Claude) | **ADR-028**: removida toda a parte de recomendação de treino da tela `3_Comparacao_Modelos` (Regras vs RF, matriz de confusão, teste atual×meta, tipos recomendados, linha `treino` do resumo). A tela passa a comparar só regressão; ADR-015 anotada. |
 | 2026-12-02 | IA (Claude) | **ADR-029**: reorganização para apresentação — `dataset/` → `ml/`, dados em `data/`, docs em `docs/`, `ml/config.py` com caminhos, `pyproject.toml` + instalação editável (sem `sys.path.insert`), dependências fixadas, CI e licença MIT. Removido o RF de pace duplicado; `xboost.py` → `xgboost_tempo.py`. ADR-028 anotada. |
+| 2026-12-02 | IA (Claude) | **ADR-030**: recorte versionado da fonte externa (`data/external/`, ~11 MB) para o deploy no Streamlit Community Cloud; validação idêntica à do CSV completo. Config de deploy (`.streamlit/config.toml`, `packages.txt`). |

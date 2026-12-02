@@ -7,7 +7,7 @@ import streamlit as st
 
 from ml.categorizar.definir_perfil_atleta import definir_perfil_atleta
 from ml.categorizar.perfil_atletas import montar_perfil_atletas
-from ml.config import CAMINHO_ATLETAS, CAMINHO_STRAVA_KAGGLE
+from ml.config import CAMINHO_ATLETAS, CAMINHO_STRAVA_KAGGLE, relativo_a_raiz
 from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
@@ -639,8 +639,11 @@ def fonte_externa_disponivel() -> tuple[bool, str]:
     Não é cacheado de propósito: é uma checagem de arquivo barata, e cachear
     faria a tela seguir dizendo "indisponível" depois do download.
     """
-    from ml.fontes.long_distance import caminho_long_distance, diretorio_dados
+    from ml import config
+    from ml.fontes.long_distance import caminho_long_distance, diretorio_dados, recorte_cobre
 
+    if recorte_cobre(2019, "d", config.MAX_ATLETAS_RECORTE):
+        return True, relativo_a_raiz(config.CAMINHO_RECORTE_LONG_DISTANCE)
     try:
         caminho_long_distance(2019, "d")
         return True, str(diretorio_dados())

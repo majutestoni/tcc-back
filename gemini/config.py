@@ -4,7 +4,9 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-_ENV_PADRAO = Path(".env")
+from ml.config import RAIZ
+
+_ENV_PADRAO = RAIZ / ".env"
 
 MODELO_PADRAO = "gemini-3.6-flash"
 TEMPERATURA_PADRAO = 0.3

@@ -13,6 +13,11 @@ RAIZ = Path(__file__).resolve().parents[1]
 DIRETORIO_DADOS = RAIZ / "data"
 CAMINHO_STRAVA_KAGGLE = DIRETORIO_DADOS / "raw" / "strava_kaggle.csv"
 
+MAX_ATLETAS_RECORTE = 12000
+CAMINHO_RECORTE_LONG_DISTANCE = (
+    DIRETORIO_DADOS / "external" / f"long_distance_2019_d_{MAX_ATLETAS_RECORTE // 1000}k.parquet"
+)
+
 DIRETORIO_SAIDA = DIRETORIO_DADOS / "output"
 CAMINHO_ATLETAS = DIRETORIO_SAIDA / "atletas.csv"
 CAMINHO_RECOMENDACOES = DIRETORIO_SAIDA / "recomendacoes.csv"

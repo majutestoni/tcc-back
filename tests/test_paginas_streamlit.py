@@ -70,22 +70,26 @@ def test_paginas_so_importam_loaders_existentes():
             assert hasattr(shared, simbolo), f"{nome} importa {simbolo}, que não existe"
 
 
-def test_fonte_externa_indisponivel_nao_levanta(monkeypatch=None):
-    import os
+def test_fonte_externa_indisponivel_nao_levanta(monkeypatch):
+    from app.shared import fonte_externa_disponivel
+    from ml import config
 
+    monkeypatch.setenv("DIRETORIO_DADOS_EXTERNOS", "/caminho/que/nao/existe")
+    monkeypatch.setattr(config, "CAMINHO_RECORTE_LONG_DISTANCE", Path("/nao/existe.parquet"))
+
+    disponivel, diretorio = fonte_externa_disponivel()
+    assert disponivel is False
+    assert "nao/existe" in diretorio
+
+
+def test_recorte_versionado_habilita_fonte_externa_sem_csv(monkeypatch):
     from app.shared import fonte_externa_disponivel
 
-    anterior = os.environ.get("DIRETORIO_DADOS_EXTERNOS")
-    os.environ["DIRETORIO_DADOS_EXTERNOS"] = "/caminho/que/nao/existe"
-    try:
-        disponivel, diretorio = fonte_externa_disponivel()
-        assert disponivel is False
-        assert "nao/existe" in diretorio
-    finally:
-        if anterior is None:
-            os.environ.pop("DIRETORIO_DADOS_EXTERNOS", None)
-        else:
-            os.environ["DIRETORIO_DADOS_EXTERNOS"] = anterior
+    monkeypatch.setenv("DIRETORIO_DADOS_EXTERNOS", "/caminho/que/nao/existe")
+
+    disponivel, origem = fonte_externa_disponivel()
+    assert disponivel is True
+    assert origem.startswith("data/external/")
 
 
 def test_comparacao_modelos_avisa_sobre_protocolo_antigo():
