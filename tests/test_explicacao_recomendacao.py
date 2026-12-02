@@ -2,7 +2,7 @@
 
 import polars as pl
 
-from dataset.models.previsao_treino.recomendacao_cluster import explicar_recomendacao
+from ml.models.previsao_treino.recomendacao_cluster import explicar_recomendacao
 
 
 def test_explicar_recomendacao_menciona_tipo_distancia_pace_tempo():

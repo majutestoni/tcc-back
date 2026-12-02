@@ -1,6 +1,6 @@
 import polars as pl
 
-from dataset.constants import (
+from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
     COL_ELAPSED,
@@ -10,7 +10,7 @@ from dataset.constants import (
     COL_TIMESTAMP,
     COL_TIPO_TREINO,
 )
-from dataset.preprocessamento import (
+from ml.preprocessamento import (
     classificar_tipo_treino,
     filtrar_corridas_validas,
     preprocessar,

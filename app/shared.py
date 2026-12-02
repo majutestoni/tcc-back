@@ -5,9 +5,10 @@ from pathlib import Path
 import polars as pl
 import streamlit as st
 
-from dataset.categorizar.definir_perfil_atleta import definir_perfil_atleta
-from dataset.categorizar.perfil_atletas import montar_perfil_atletas
-from dataset.constants import (
+from ml.categorizar.definir_perfil_atleta import definir_perfil_atleta
+from ml.categorizar.perfil_atletas import montar_perfil_atletas
+from ml.config import CAMINHO_ATLETAS, CAMINHO_STRAVA_KAGGLE
+from ml.constants import (
     COL_ATHLETE,
     COL_DISTANCE,
     COL_FREQUENCIA,
@@ -20,16 +21,16 @@ from dataset.constants import (
     COL_TIPO_TREINO,
     SEMANAS_JANELA,
 )
-from dataset.models.previsao_treino.model import (
+from ml.models.previsao_treino.model import (
     calcular_deficit,
     distribuicao_por_atleta,
     filtrar_janela_temporal,
     ultimos_treinos_por_atleta,
 )
-from dataset.preprocessamento import formatar_pace, preprocessar
+from ml.preprocessamento import formatar_pace, preprocessar
 
-CSV_PADRAO = "dataset/raw-data-kaggle.csv"
-ATLETAS_CSV = "output/atletas.csv"
+CSV_PADRAO = CAMINHO_STRAVA_KAGGLE
+ATLETAS_CSV = CAMINHO_ATLETAS
 
 CORES_TIPO = {
     "leve": "#4CAF50",
@@ -40,18 +41,18 @@ CORES_TIPO = {
 
 
 @st.cache_data(persist="disk")
-def carregar_df(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def carregar_df(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     return preprocessar(pl.read_csv(caminho, separator=";"))
 
 
 @st.cache_data(persist="disk")
-def listar_atletas(caminho: str = CSV_PADRAO) -> list[int]:
+def listar_atletas(caminho: Path | str = CSV_PADRAO) -> list[int]:
     df = carregar_df(caminho)
     return sorted(df[COL_ATHLETE].unique().to_list())
 
 
 @st.cache_data(persist="disk")
-def tabela_perfil_regras(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def tabela_perfil_regras(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     return definir_perfil_atleta(carregar_df(caminho), verbose=False)
 
 
@@ -77,7 +78,7 @@ def resumo_atleta(
 
 
 def distribuicao_vs_meta(
-    df: pl.DataFrame, athlete_id: int, caminho: str = CSV_PADRAO
+    df: pl.DataFrame, athlete_id: int, caminho: Path | str = CSV_PADRAO
 ) -> tuple[dict, dict, dict, list[str]]:
     """Compat: delega para a meta do cluster (ADR-024)."""
     atual, meta, deficits, ultimos, _ = distribuicao_vs_meta_cluster(
@@ -238,14 +239,14 @@ def _construir_tabela_atletas(
 
 
 @st.cache_data(persist="disk")
-def tabela_atletas(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def tabela_atletas(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     return _construir_tabela_atletas(
         carregar_df(caminho), tabela_perfil_regras(caminho)
     )
 
 
 def exportar_planilha_atletas(
-    caminho_saida: str = ATLETAS_CSV, caminho_csv: str = CSV_PADRAO
+    caminho_saida: Path | str = ATLETAS_CSV, caminho_csv: Path | str = CSV_PADRAO
 ) -> str:
     tabela = _construir_tabela_atletas(
         carregar_df(caminho_csv), tabela_perfil_regras(caminho_csv)
@@ -261,9 +262,9 @@ def recomendacao_regras(df: pl.DataFrame, athlete_id: int) -> dict:
     return recomendacao_cluster_atleta(athlete_id)
 
 
-def meta_do_cluster(athlete_id: int, caminho: str = CSV_PADRAO) -> dict:
+def meta_do_cluster(athlete_id: int, caminho: Path | str = CSV_PADRAO) -> dict:
     """Meta de distribuição do perfil_cluster do atleta."""
-    from dataset.models.previsao_treino.recomendacao_cluster import (
+    from ml.models.previsao_treino.recomendacao_cluster import (
         chave_perfil_cluster,
         meta_para_perfil,
     )
@@ -273,7 +274,7 @@ def meta_do_cluster(athlete_id: int, caminho: str = CSV_PADRAO) -> dict:
 
 
 def distribuicao_vs_meta_cluster(
-    df: pl.DataFrame, athlete_id: int, caminho: str = CSV_PADRAO
+    df: pl.DataFrame, athlete_id: int, caminho: Path | str = CSV_PADRAO
 ) -> tuple[dict, dict, dict, list[str], dict]:
     """Como distribuicao_vs_meta, mas com a meta do cluster do atleta."""
     meta = meta_do_cluster(athlete_id, caminho=caminho)
@@ -297,7 +298,7 @@ def distribuicao_vs_meta_cluster(
 
 
 def recomendacao_cluster_atleta(
-    athlete_id: int, caminho: str = CSV_PADRAO
+    athlete_id: int, caminho: Path | str = CSV_PADRAO
 ) -> dict:
     """Uma linha de recomendação por cluster para o atleta (dict vazio se ausente)."""
     recs = recomendacoes_por_cluster(caminho)
@@ -316,19 +317,19 @@ def recomendacao_cluster_atleta(
 
 
 @st.cache_data(persist="disk")
-def carregar_df_raw(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def carregar_df_raw(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     return pl.read_csv(caminho, separator=";")
 
 
 @st.cache_data(persist="disk")
-def perfil_multidim(caminho: str = CSV_PADRAO) -> pl.DataFrame:
-    from dataset.analise import montar_perfil_multidim
+def perfil_multidim(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
+    from ml.analise import montar_perfil_multidim
 
     return montar_perfil_multidim(carregar_df(caminho))
 
 
 @st.cache_data(persist="disk")
-def perfil_multidim_com_cluster(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def perfil_multidim_com_cluster(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     """Perfil multidimensional + categoria/rótulo do KMeans por atleta."""
     perfil_c, _ = clusters_por_genero(caminho)
     cols = [COL_ATHLETE, "categoria", "rotulo_cluster", "perfil_cluster"]
@@ -343,9 +344,9 @@ def perfil_multidim_com_cluster(caminho: str = CSV_PADRAO) -> pl.DataFrame:
 
 
 @st.cache_data(persist="disk")
-def clusters_por_genero(caminho: str = CSV_PADRAO) -> tuple[pl.DataFrame, dict]:
-    from dataset.categorizar.kmeans import treina_kmeans_por_genero
-    from dataset.categorizar.nomear_clusters import nomear_categorias
+def clusters_por_genero(caminho: Path | str = CSV_PADRAO) -> tuple[pl.DataFrame, dict]:
+    from ml.categorizar.kmeans import treina_kmeans_por_genero
+    from ml.categorizar.nomear_clusters import nomear_categorias
 
     resultado = treina_kmeans_por_genero(
         carregar_df(caminho),
@@ -359,25 +360,25 @@ def clusters_por_genero(caminho: str = CSV_PADRAO) -> tuple[pl.DataFrame, dict]:
 
 
 @st.cache_data(persist="disk")
-def tabela_clusters(caminho: str = CSV_PADRAO) -> pl.DataFrame:
-    from dataset.categorizar.nomear_clusters import tabela_descritiva_clusters
+def tabela_clusters(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
+    from ml.categorizar.nomear_clusters import tabela_descritiva_clusters
 
     perfil, _ = clusters_por_genero(caminho)
     return tabela_descritiva_clusters(perfil)
 
 
 @st.cache_data(persist="disk")
-def fichas_atletas(caminho: str = CSV_PADRAO) -> pl.DataFrame:
-    from dataset.categorizar.visualizacao_fichas import montar_fichas_atletas
+def fichas_atletas(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
+    from ml.categorizar.visualizacao_fichas import montar_fichas_atletas
 
     perfil, _ = clusters_por_genero(caminho)
     return montar_fichas_atletas(perfil)
 
 
 @st.cache_data(persist="disk")
-def recomendacoes_por_cluster(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def recomendacoes_por_cluster(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     """Recomendações personalizadas por perfil_cluster (notebook recomendacao_treino)."""
-    from dataset.models.previsao_treino.recomendacao_cluster import (
+    from ml.models.previsao_treino.recomendacao_cluster import (
         gerar_recomendacoes_por_cluster,
     )
 
@@ -386,9 +387,9 @@ def recomendacoes_por_cluster(caminho: str = CSV_PADRAO) -> pl.DataFrame:
 
 
 @st.cache_data(persist="disk")
-def parametros_por_perfil_cluster(caminho: str = CSV_PADRAO) -> dict:
+def parametros_por_perfil_cluster(caminho: Path | str = CSV_PADRAO) -> dict:
     """Distância/pace offset calibrados por perfil_cluster (volume_alto / moderado)."""
-    from dataset.models.previsao_treino.recomendacao_cluster import (
+    from ml.models.previsao_treino.recomendacao_cluster import (
         calibrar_parametros_por_perfil,
     )
 
@@ -397,12 +398,12 @@ def parametros_por_perfil_cluster(caminho: str = CSV_PADRAO) -> dict:
 
 
 @st.cache_data(persist="disk")
-def comparacao_global_vs_cluster(caminho: str = CSV_PADRAO) -> dict:
+def comparacao_global_vs_cluster(caminho: Path | str = CSV_PADRAO) -> dict:
     """
     Compat: só devolve metas/params por cluster (ADR-024 removeu a meta global
     do produto). Mantido o nome do loader para não quebrar caches antigos.
     """
-    from dataset.models.previsao_treino.recomendacao_cluster import (
+    from ml.models.previsao_treino.recomendacao_cluster import (
         META_POR_PERFIL,
         calibrar_parametros_por_perfil,
         resumo_comparacao,
@@ -446,10 +447,10 @@ COMBINACOES_CLUSTER = {
 
 @st.cache_data(persist="disk")
 def comparacao_features_k(
-    caminho: str = CSV_PADRAO,
+    caminho: Path | str = CSV_PADRAO,
 ) -> tuple[pl.DataFrame, pl.DataFrame]:
     """Grid combinação × k × gênero + sugestão automática (justifica dist_pace, k=2)."""
-    from dataset.categorizar.comparar_features import (
+    from ml.categorizar.comparar_features import (
         comparar_combinacoes_e_k,
         sugerir_melhor_config,
     )
@@ -462,10 +463,10 @@ def comparacao_features_k(
 
 
 @st.cache_data(persist="disk")
-def grid_k_por_genero(caminho: str = CSV_PADRAO) -> dict[str, pl.DataFrame]:
+def grid_k_por_genero(caminho: Path | str = CSV_PADRAO) -> dict[str, pl.DataFrame]:
     """Métricas internas para k=2..7 por gênero (justifica o k=2 final)."""
-    from dataset.categorizar.perfil_atletas import montar_perfil_atletas
-    from dataset.categorizar.validacao_cluster import avaliar_k
+    from ml.categorizar.perfil_atletas import montar_perfil_atletas
+    from ml.categorizar.validacao_cluster import avaliar_k
 
     perfil_base = montar_perfil_atletas(carregar_df(caminho)).with_columns(
         pl.col(COL_GENDER).cast(pl.Utf8).str.strip_chars().str.to_uppercase()
@@ -478,11 +479,11 @@ def grid_k_por_genero(caminho: str = CSV_PADRAO) -> dict[str, pl.DataFrame]:
 
 
 @st.cache_data(persist="disk")
-def validacao_clusters(caminho: str = CSV_PADRAO) -> dict:
+def validacao_clusters(caminho: Path | str = CSV_PADRAO) -> dict:
     """Validação interna, estabilidade (ARI) e externa (vs perfil por regras)."""
-    from dataset.categorizar.kmeans import treina_kmeans_por_genero
-    from dataset.categorizar.nomear_clusters import nomear_categorias
-    from dataset.categorizar.validacao_cluster import validar_resultado_kmeans
+    from ml.categorizar.kmeans import treina_kmeans_por_genero
+    from ml.categorizar.nomear_clusters import nomear_categorias
+    from ml.categorizar.validacao_cluster import validar_resultado_kmeans
 
     df = carregar_df(caminho)
     features = [COL_DISTANCE, COL_PACE]
@@ -495,35 +496,31 @@ def validacao_clusters(caminho: str = CSV_PADRAO) -> dict:
 
 
 @st.cache_data(persist="disk")
-def silhouette_amostras(caminho: str = CSV_PADRAO) -> pl.DataFrame:
+def silhouette_amostras(caminho: Path | str = CSV_PADRAO) -> pl.DataFrame:
     """Silhouette individual por atleta (identifica atletas na fronteira)."""
-    from dataset.categorizar.validacao_cluster import silhouette_por_amostra
+    from ml.categorizar.validacao_cluster import silhouette_por_amostra
 
     perfil, _ = clusters_por_genero(caminho)
     return silhouette_por_amostra(perfil, features=[COL_DISTANCE, COL_PACE])
 
 
 @st.cache_data(persist="disk")
-def executar_modelos(caminho: str = CSV_PADRAO) -> dict:
-    from dataset.models.previsao_pace.linear_regression import treina_linear_regression
-    from dataset.models.previsao_pace.random_forest import treina_random_forest
-    from dataset.models.previsao_pace.random_forest_regressor import (
-        treina_random_forest_regressor,
-    )
-    from dataset.models.previsao_tempo.random_forest import treina_random_tempo
-    from dataset.models.previsao_tempo.regressao_linear import treina_regressao_tempo
-    from dataset.models.previsao_tempo.xboost import treina_xboost_tempo
-    from dataset.models.previsao_treino.model import treina_modelo
-    from dataset.models.previsao_treino.random_forest import treina_rf_recomendacao
+def executar_modelos(caminho: Path | str = CSV_PADRAO) -> dict:
+    from ml.models.previsao_pace.linear_regression import treina_linear_regression
+    from ml.models.previsao_pace.random_forest import treina_random_forest
+    from ml.models.previsao_tempo.random_forest import treina_random_tempo
+    from ml.models.previsao_tempo.regressao_linear import treina_regressao_tempo
+    from ml.models.previsao_tempo.xgboost_tempo import treina_xgboost_tempo
+    from ml.models.previsao_treino.model import treina_modelo
+    from ml.models.previsao_treino.random_forest import treina_rf_recomendacao
 
     df = carregar_df(caminho)
     return {
         "lr_pace": treina_linear_regression(df, plotar=False, verbose=False),
         "rf_pace": treina_random_forest(df, plotar=False, verbose=False),
-        "rf_pace_regressor": treina_random_forest_regressor(df, plotar=False, verbose=False),
         "lr_tempo": treina_regressao_tempo(df, plotar=False, verbose=False),
         "rf_tempo": treina_random_tempo(df, plotar=False, verbose=False),
-        "xbt_tempo": treina_xboost_tempo(df, plotar=False, verbose=False),
+        "xbt_tempo": treina_xgboost_tempo(df, plotar=False, verbose=False),
         "regras": treina_modelo(df, plotar=False, verbose=False),
         "rf_treino": treina_rf_recomendacao(df, plotar=False, verbose=False),
     }
@@ -535,9 +532,9 @@ def executar_modelos(caminho: str = CSV_PADRAO) -> dict:
 
 
 @st.cache_data(persist="disk")
-def avaliacao_protocolo(caminho: str = CSV_PADRAO) -> dict:
+def avaliacao_protocolo(caminho: Path | str = CSV_PADRAO) -> dict:
     """Item 1 (ADR-017): os 8 modelos sob particionamento agrupado por atleta."""
-    from dataset.avaliacao.comparacao import (
+    from ml.avaliacao.comparacao import (
         avaliar_todos,
         comparar_por_categoria,
         tabela_comparacoes,
@@ -554,18 +551,18 @@ def avaliacao_protocolo(caminho: str = CSV_PADRAO) -> dict:
 
 
 @st.cache_data(persist="disk")
-def comparacao_baselines(caminho: str = CSV_PADRAO, n_teste: int = 5) -> dict:
+def comparacao_baselines(caminho: Path | str = CSV_PADRAO, n_teste: int = 5) -> dict:
     """
     Baselines triviais vs regra de produto (meta do cluster), origem rolante.
 
     Devolve também matriz de confusão e amostra de casos para a UI de validação.
     """
-    from dataset.avaliacao.estatistica import comparar_todos
-    from dataset.experimentos.baselines import (
+    from ml.avaliacao.estatistica import comparar_todos
+    from ml.experimentos.baselines import (
         NOME_REGRA_META_CLUSTER,
         baselines_com_cluster,
     )
-    from dataset.experimentos.protocolo_recomendacao import (
+    from ml.experimentos.protocolo_recomendacao import (
         avaliar_recomendador,
         matriz_confusao,
         montar_casos,
@@ -628,9 +625,9 @@ def comparacao_baselines(caminho: str = CSV_PADRAO, n_teste: int = 5) -> dict:
 
 
 @st.cache_data(persist="disk")
-def ablacao_adr007(caminho: str = CSV_PADRAO, n_teste: int = 5) -> pl.DataFrame:
+def ablacao_adr007(caminho: Path | str = CSV_PADRAO, n_teste: int = 5) -> pl.DataFrame:
     """Ablação dos componentes da regra por déficit (meta volume_moderado)."""
-    from dataset.experimentos.ablacao import rodar_ablacao
+    from ml.experimentos.ablacao import rodar_ablacao
 
     return rodar_ablacao(carregar_df(caminho), n_teste=n_teste)
 
@@ -642,7 +639,7 @@ def fonte_externa_disponivel() -> tuple[bool, str]:
     Não é cacheado de propósito: é uma checagem de arquivo barata, e cachear
     faria a tela seguir dizendo "indisponível" depois do download.
     """
-    from dataset.fontes.long_distance import caminho_long_distance, diretorio_dados
+    from ml.fontes.long_distance import caminho_long_distance, diretorio_dados
 
     try:
         caminho_long_distance(2019, "d")
@@ -654,9 +651,9 @@ def fonte_externa_disponivel() -> tuple[bool, str]:
 @st.cache_data(persist="disk")
 def desfecho_meia(max_atletas: int = 12000) -> dict:
     """Item 3 (ADR-018): desfecho de meia maratona + features de preparo."""
-    from dataset.constants import DISTANCIA_MEIA_KM
-    from dataset.experimentos.desfecho import montar_tabela_desfecho, resumo_desfecho
-    from dataset.fontes import carregar_long_distance
+    from ml.constants import DISTANCIA_MEIA_KM
+    from ml.experimentos.desfecho import montar_tabela_desfecho, resumo_desfecho
+    from ml.fontes import carregar_long_distance
 
     fonte = carregar_long_distance(max_atletas=max_atletas)
     df = preprocessar(fonte.df)
@@ -673,7 +670,7 @@ def desfecho_meia(max_atletas: int = 12000) -> dict:
 @st.cache_data(persist="disk")
 def validacao_encaixada(max_atletas: int = 12000) -> dict:
     """Item 3 (ADR-018): a composição de treino acrescenta algo além de volume/pace?"""
-    from dataset.experimentos.validacao_externa import (
+    from ml.experimentos.validacao_externa import (
         comparar_encaixados,
         correlacoes_desfecho,
     )
@@ -701,14 +698,14 @@ def eficacia_por_desfecho(max_atletas: int = 12000) -> dict:
 
     Só disponível com a fonte externa baixada (`fonte_externa_disponivel`).
     """
-    from dataset.experimentos.eficacia_desfecho import (
+    from ml.experimentos.eficacia_desfecho import (
         comparar_metas_no_desfecho,
         exemplos_atletas_aderencia,
         resumo_aderencia_desfecho,
         tabela_metas_vs_regiao,
         tempos_por_tercil,
     )
-    from dataset.models.previsao_treino.recomendacao_cluster import META_CLUSTER_PADRAO
+    from ml.models.previsao_treino.recomendacao_cluster import META_CLUSTER_PADRAO
 
     disponivel, diretorio = fonte_externa_disponivel()
     vazio = {
@@ -748,7 +745,7 @@ def eficacia_por_desfecho(max_atletas: int = 12000) -> dict:
 @st.cache_data(persist="disk")
 def meta_aprendida(max_atletas: int = 12000, n_bootstrap: int = 100) -> dict:
     """Item 4 (ADR-019): meta de distribuição estimada do desfecho de 21 km."""
-    from dataset.experimentos.aprender_meta import (
+    from ml.experimentos.aprender_meta import (
         aprender_meta,
         tabela_regiao_factivel,
         validar_meta_fora_da_amostra,

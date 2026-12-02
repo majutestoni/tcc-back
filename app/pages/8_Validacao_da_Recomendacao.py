@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import matplotlib
 
 matplotlib.use("Agg")
@@ -17,8 +12,8 @@ from app.shared import (
     comparacao_baselines,
     eficacia_por_desfecho,
 )
-from dataset.experimentos.baselines import NOME_REGRA_META_CLUSTER
-from dataset.models.previsao_treino.recomendacao_cluster import META_POR_PERFIL
+from ml.experimentos.baselines import NOME_REGRA_META_CLUSTER
+from ml.models.previsao_treino.recomendacao_cluster import META_POR_PERFIL
 
 st.set_page_config(
     page_title="Validação da recomendação", page_icon="🔬", layout="wide"
@@ -103,7 +98,7 @@ with st.expander("📖 Termos rápidos"):
         | **Baseline** | Chute trivial nesse teste antigo (repete o último, etc.). |
         | **F1-macro** | Métrica desse teste — **não** é qualidade do conselho. |
 
-        Detalhes em `GUIA-EXPERIMENTOS.md`.
+        Detalhes em `docs/GUIA-EXPERIMENTOS.md`.
         """
     )
 

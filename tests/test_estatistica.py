@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from dataset.avaliacao.estatistica import (
+from ml.avaliacao.estatistica import (
     comparar_todos,
     correcao_holm,
     ic_bootstrap,

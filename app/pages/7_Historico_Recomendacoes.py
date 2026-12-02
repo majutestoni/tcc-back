@@ -1,8 +1,3 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import polars as pl
 import streamlit as st
 
@@ -11,6 +6,7 @@ from gemini.historico import (
     alertas_para_lista,
     carregar_historico,
 )
+from ml.config import relativo_a_raiz
 
 st.set_page_config(
     page_title="Histórico de Recomendações", page_icon="🗂️", layout="wide"
@@ -18,7 +14,7 @@ st.set_page_config(
 st.title("Histórico de recomendações")
 st.caption(
     "Recomendações de treino geradas pela IA (Gemini), salvas em "
-    f"`{RECOMENDACOES_CSV}`."
+    f"`{relativo_a_raiz(RECOMENDACOES_CSV)}`."
 )
 
 historico = carregar_historico()

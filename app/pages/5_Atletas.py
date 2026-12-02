@@ -1,12 +1,8 @@
-import sys
-from pathlib import Path
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-
 import polars as pl
 import streamlit as st
 
 from app.shared import ATLETAS_CSV, exportar_planilha_atletas, tabela_atletas
+from ml.config import relativo_a_raiz
 
 st.set_page_config(page_title="Atletas", page_icon="🏃", layout="wide")
 st.title("Atletas")
@@ -55,6 +51,6 @@ col_d1.download_button(
     file_name="atletas.csv",
     mime="text/csv",
 )
-if col_d2.button(f"Salvar planilha em {ATLETAS_CSV}"):
+if col_d2.button(f"Salvar planilha em {relativo_a_raiz(ATLETAS_CSV)}"):
     caminho = exportar_planilha_atletas()
     st.success(f"Planilha salva em {caminho}")

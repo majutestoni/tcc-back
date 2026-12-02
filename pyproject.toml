@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tcc-corrida"
+version = "1.0.0"
+description = "Análise de corridas e recomendação de treino para corredores amadores (TCC — FURB)"
+readme = "README.md"
+license = "MIT"
+authors = [{ name = "Maria Testoni" }]
+requires-python = ">=3.11"
+dependencies = [
+    "polars>=1.41",
+    "numpy>=2.4",
+    "scipy>=1.17",
+    "scikit-learn>=1.9",
+    "matplotlib>=3.10",
+    "xgboost>=3.2",
+    "google-genai>=2.24",
+    "streamlit>=1.64",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9.1", "jupyter>=1.1"]
+
+[tool.setuptools.packages.find]
+include = ["ml*", "gemini*", "app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
