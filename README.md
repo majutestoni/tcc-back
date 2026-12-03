@@ -50,13 +50,13 @@ Python · Polars · scikit-learn · XGBoost · SciPy · Matplotlib · Streamlit 
 
 ## Como rodar
 
-Pré-requisito: Python 3.11 ou superior (testado com 3.13).
+Pré-requisito: Python 3.11 ou superior (testado com 3.13 no macOS, Linux e Windows).
 
 **Em um comando** (cria o ambiente virtual, instala as dependências e abre o app em `http://localhost:8501`):
 
 ```bash
-bash run.sh        # macOS / Linux
-.\run.ps1          # Windows (PowerShell)
+bash run.sh                                          # macOS / Linux
+powershell -ExecutionPolicy Bypass -File .\run.ps1   # Windows
 ```
 
 **Manualmente:**
@@ -69,6 +69,20 @@ cp .env.example .env               # opcional: preencha GEMINI_API_KEY
 streamlit run app/Home.py
 ```
 
+### No Windows
+
+1. Instale o [Python 3.13](https://www.python.org/downloads/) marcando **Add python.exe to PATH**, e o [Git](https://git-scm.com/download/win).
+2. Clone fora do OneDrive, num caminho curto. Pastas sincronizadas e caminhos longos (mais de 260 caracteres) quebram a instalação de pacotes.
+   ```powershell
+   cd C:\
+   git clone https://github.com/majutestoni/tcc-back.git
+   cd tcc-back
+   powershell -ExecutionPolicy Bypass -File .\run.ps1
+   ```
+3. O `-ExecutionPolicy Bypass` libera só este script; sem ele, o Windows bloqueia `.ps1` baixados. O script escolhe o Python 3.13 pelo launcher `py`, cria o `.venv` e abre o app.
+
+Se você já tinha um clone de antes de 2 de dezembro de 2026, o histórico do repositório foi reescrito e `git pull` não funciona. Apague a pasta e clone de novo, ou rode `git fetch origin` e `git reset --hard origin/main` (descarta alterações locais). Depois apague a pasta `.venv` e a pasta `.streamlit\cache`, se existirem, e rode o `run.ps1` outra vez.
+
 A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https://aistudio.google.com/apikey) no `.env`. Todo o resto funciona sem ela.
 
 ### Comandos úteis
@@ -80,8 +94,10 @@ A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https:
 | Pipeline pela linha de comando | `python -m ml.models.model_main` |
 | Experimentos do TCC | `python -m ml.experimentos tudo` (ou `protocolo`, `baselines`, `desfecho`, `meta`) |
 | Recomendação via Gemini | `python -m gemini.recomendacao <athlete_id>` |
-| Baixar a base externa completa (~2,3 GB, só para a CLI) | `bash scripts/baixar_long_distance.sh` |
+| Baixar a base externa completa (~2,3 GB, só para a CLI) | `python scripts/baixar_long_distance.py` |
 | Notebooks | `jupyter notebook notebooks/` |
+
+No Windows, rode esses comandos com o Python do ambiente virtual, por exemplo `.\.venv\Scripts\python.exe -m pytest` ou `.\.venv\Scripts\python.exe -m ml.experimentos tudo`. Para ativar o `.venv` com `Activate.ps1`, libere scripts uma vez com `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`. A base completa vai para `%USERPROFILE%\.cache\tcc-back\dados`; para outro lugar, defina `DIRETORIO_DADOS_EXTERNOS`.
 
 A tela de Validação usa a tabela de desfecho pré-calculada em `data/external/` (~370 KB), então funciona sem download. A base completa só é necessária para rodar a CLI de experimentos. Se o app mostrar números antigos depois de mudar o código, apague `.streamlit/cache/`.
 

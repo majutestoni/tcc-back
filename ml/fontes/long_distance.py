@@ -12,7 +12,7 @@ Diferenças de schema tratadas aqui:
 - não há FC nem elevação → colunas criadas nulas (o pipeline detecta, ADR-003)
 - painel denso: dias sem corrida vêm com `distance = 0` e são descartados
 
-Os arquivos não são versionados (2,3 GB). Baixe com `bash scripts/baixar_long_distance.sh`
+Os arquivos não são versionados (2,3 GB). Baixe com `python scripts/baixar_long_distance.py`
 ou aponte `DIRETORIO_DADOS_EXTERNOS` para onde eles já estão.
 """
 
@@ -40,7 +40,7 @@ from ml.fontes.base import FonteDados
 ANOS = (2019, 2020)
 FREQUENCIAS = ("d", "w", "m", "q")
 
-DIRETORIO_PADRAO = Path.home() / ".cache" / "tcc-back-2" / "dados"
+DIRETORIO_PADRAO = Path.home() / ".cache" / "tcc-back" / "dados"
 
 # Colunas cruas da fonte, preservadas para a extração de desfecho.
 COLUNAS_EXTRA = [COL_FAIXA_IDADE, COL_PAIS, COL_MAJORS]
@@ -63,7 +63,7 @@ def caminho_long_distance(ano: int = 2019, frequencia: str = "d") -> Path:
     if not caminho.exists():
         raise FileNotFoundError(
             f"arquivo da fonte externa não encontrado em {caminho}.\n"
-            "Rode `bash scripts/baixar_long_distance.sh` ou defina DIRETORIO_DADOS_EXTERNOS."
+            "Rode `python scripts/baixar_long_distance.py` ou defina DIRETORIO_DADOS_EXTERNOS."
         )
     return caminho
 

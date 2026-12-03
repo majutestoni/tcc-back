@@ -8,7 +8,7 @@ Executor dos experimentos.
     python -m ml.experimentos tudo
 
 Os blocos `desfecho` e `meta` exigem a fonte externa (ADR-018); rode
-`bash scripts/baixar_long_distance.sh` antes.
+`python scripts/baixar_long_distance.py` antes.
 """
 
 from __future__ import annotations

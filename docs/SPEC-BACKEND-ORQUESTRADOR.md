@@ -19,7 +19,7 @@
 
 ### 1.1 Problema
 
-Corredores amadores utilizam o Strava para registrar treinos, mas não recebem análises personalizadas nem recomendações práticas sobre o próximo treino com base no histórico real. Existe um serviço de Machine Learning (repositório `tcc-back-2`) capaz de:
+Corredores amadores utilizam o Strava para registrar treinos, mas não recebem análises personalizadas nem recomendações práticas sobre o próximo treino com base no histórico real. Existe um serviço de Machine Learning (repositório `tcc-back`) capaz de:
 
 - preprocessar e analisar dados de corrida;
 - prever pace e tempo;
@@ -47,7 +47,7 @@ Usuário → Frontend (run-metrics-mate)
               ↕ REST/JSON
          Backend orquestrador (ESTE PROJETO)
               ↕ OAuth + sync          ↕ HTTP
-           Strava API              Serviço ML (tcc-back-2)
+           Strava API              Serviço ML (tcc-back)
               ↕
          Banco de dados
 ```
@@ -379,7 +379,7 @@ Use esta seção no comando `/speckit.plan`.
 | Repositório | Papel | Integração |
 |-------------|-------|------------|
 | `run-metrics-backend` | **Este projeto** (orquestrador) | — |
-| `tcc-back-2` | Serviço ML | HTTP `ML_SERVICE_URL` |
+| `tcc-back` | Serviço ML | HTTP `ML_SERVICE_URL` |
 | `run-metrics-mate` | Frontend | Consome API do backend |
 | Strava API | Fonte de dados | OAuth + REST |
 
@@ -571,9 +571,9 @@ DATABASE_URL=sqlite:///./run_metrics.db
 }
 ```
 
-> **Nota**: O serviço ML (`tcc-back-2`) ainda precisa expor essa API FastAPI. O backend MUST tratar indisponibilidade do ML graciosamente.
+> **Nota**: O serviço ML (`tcc-back`) ainda precisa expor essa API FastAPI. O backend MUST tratar indisponibilidade do ML graciosamente.
 >
-> **Nota (recomendação)**: O `recommendation` pode ser produzido por dois motores no ML, sem alterar este contrato: (a) **regras** (baseline determinístico) ou (b) **LLM via Gemini** (pacote `gemini/`, ver ADR-010 do `tcc-back-2`). O Gemini adiciona os campos opcionais `justificativa` e `alertas` à recomendação.
+> **Nota (recomendação)**: O `recommendation` pode ser produzido por dois motores no ML, sem alterar este contrato: (a) **regras** (baseline determinístico) ou (b) **LLM via Gemini** (pacote `gemini/`, ver ADR-010 do `tcc-back`). O Gemini adiciona os campos opcionais `justificativa` e `alertas` à recomendação.
 
 ### 6.7 Modelo de Dados (SQLAlchemy)
 
@@ -675,7 +675,7 @@ services:
       POSTGRES_DB: run_metrics
       POSTGRES_USER: app
       POSTGRES_PASSWORD: app
-  # ml service roda separado (tcc-back-2)
+  # ml service roda separado (tcc-back)
 ```
 
 ### 6.12 Ordem de Implementação Sugerida
@@ -698,7 +698,7 @@ services:
 | Assunção | Detalhe |
 |----------|---------|
 | Frontend existente | `run-metrics-mate` será adaptado para consumir esta API |
-| ML como serviço separado | `tcc-back-2` exporá FastAPI em porta 8001 |
+| ML como serviço separado | `tcc-back` exporá FastAPI em porta 8001 |
 | Strava app registrada | Usuário criará app em https://www.strava.com/settings/api |
 | Histórico mínimo ML | 20 corridas (`MIN_CORRIDAS_PERFIL` no ML) |
 | Apenas corridas | Atividades `Run` são consideradas |
@@ -722,6 +722,6 @@ services:
 
 - Strava API: https://developers.strava.com/docs/reference/
 - Spec Kit: https://github.com/github/spec-kit
-- Serviço ML: repositório `tcc-back-2` (Python, Polars, scikit-learn)
+- Serviço ML: repositório `tcc-back` (Python, Polars, scikit-learn)
 - Frontend: https://github.com/majutestoni/run-metrics-mate
 - Dataset de referência: https://www.kaggle.com/datasets/olegoaer/running-races-strava

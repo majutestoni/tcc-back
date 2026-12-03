@@ -6,7 +6,7 @@ st.title("🏃 TCC — Análise e Recomendação de Treinos")
 
 st.markdown(
     """
-    Vitrine do serviço de ML (`tcc-back-2`) para análise de corridas e recomendação
+    Vitrine do serviço de ML (`tcc-back`) para análise de corridas e recomendação
     de treino.
 
     Use o menu lateral para navegar. Disponível agora:

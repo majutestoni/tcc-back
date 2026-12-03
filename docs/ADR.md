@@ -1,4 +1,4 @@
-# ADR — tcc-back-2 (Serviço de ML / Análise de Corridas)
+# ADR — tcc-back (Serviço de ML / Análise de Corridas)
 
 > **Documento vivo mantido pela IA.**
 > Este é o registro de decisões de arquitetura (Architecture Decision Record) do projeto.
@@ -14,13 +14,13 @@
 
 ## 1. Contexto do Projeto
 
-**tcc-back-2** é o **serviço de Machine Learning / análise de dados** de um TCC sobre análise e recomendação de treinos para corredores amadores. É um projeto **Python de ciência de dados** (não é uma API ainda).
+**tcc-back** é o **serviço de Machine Learning / análise de dados** de um TCC sobre análise e recomendação de treinos para corredores amadores. É um projeto **Python de ciência de dados** (não é uma API ainda).
 
 Ele faz parte de um ecossistema maior de 3 repositórios:
 
 | Repositório | Papel |
 |-------------|-------|
-| `tcc-back-2` (**este**) | Serviço de ML: preprocessamento, categorização de corredores, recomendação de treino |
+| `tcc-back` (**este**) | Serviço de ML: preprocessamento, categorização de corredores, recomendação de treino |
 | `run-metrics-backend` | Backend orquestrador (a construir) — OAuth Strava, sync, persistência. Ver [SPEC-BACKEND-ORQUESTRADOR.md](SPEC-BACKEND-ORQUESTRADOR.md) |
 | `run-metrics-mate` | Frontend ([github.com/majutestoni/run-metrics-mate](https://github.com/majutestoni/run-metrics-mate)) |
 
@@ -76,7 +76,7 @@ data/
 └── output/                 # Planilhas geradas pela demo
 notebooks/                  # Notebooks Jupyter para visualização/comparação
 tests/                      # Testes de unidade (pytest)
-scripts/                    # baixar_long_distance.sh (fonte externa, ADR-018)
+scripts/                    # baixar_long_distance.py (fonte externa, ADR-018/033)
 ```
 
 Execução principal: `python -m ml.models.model_main` (recomendação por cluster, ADR-024).
@@ -332,7 +332,7 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 
 **Resultados medidos (6.821 atletas com desfecho de 21 km):** tempo mediano 101 min, p10 85, p90 129 — distribuição amadora plausível. Treino prediz desempenho com **R² = 0,617** (linear) e 0,619 (RF). A **composição** de treino acrescenta informação além de volume e pace: ΔR² = +0,016, MAE −0,17 min, `p_holm = 1,7e-8`; confirmado com RF (`p_holm` ainda menor), então não é artefato de linearidade. `prop_leve` correlaciona −0,097 com o tempo e `prop_intervalado` +0,146 — mais corrida leve associada a prova mais rápida, na direção que a `META` supõe.
 
-**Consequências:** Os arquivos (2,3 GB) **não são versionados**; `scripts/baixar_long_distance.sh` baixa do endpoint público do Kaggle (dispensa credenciais) para `$DIRETORIO_DADOS_EXTERNOS` (padrão `~/.cache/tcc-back-2/dados`, fora do OneDrive para não sincronizar 1 GB). Modelos que exigem FC/elevação são filtrados por `EspecModelo.aplicavel`. **Limitação registrada:** o melhor esforço de 21 km pode ter sido um treino intenso, não uma prova — é proxy de capacidade, não resultado oficial.
+**Consequências:** Os arquivos (2,3 GB) **não são versionados**; `scripts/baixar_long_distance.sh` baixa do endpoint público do Kaggle (dispensa credenciais) para `$DIRETORIO_DADOS_EXTERNOS` (padrão `~/.cache/tcc-back-2/dados`, fora do OneDrive para não sincronizar 1 GB; script e caminho padrão alterados por ADR-033). Modelos que exigem FC/elevação são filtrados por `EspecModelo.aplicavel`. **Limitação registrada:** o melhor esforço de 21 km pode ter sido um treino intenso, não uma prova — é proxy de capacidade, não resultado oficial.
 
 ---
 
@@ -521,12 +521,23 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 - `validacao_encaixada` e `meta_aprendida` não são usados por nenhuma tela e continuam como estão.
 **Consequências:** Números idênticos aos do cálculo ao vivo — comparação campo a campo de todos os DataFrames, métricas e arrays; a única diferença é de 8,6e-16 (relativa) em `rf_pace.y_pred`, ruído de soma em paralelo do `RandomForestRegressor(n_jobs=-1)` que também aparece entre duas execuções ao vivo. Medido numa cópia limpa, sem cache: pico do app **~0,91 GB → ~0,55 GB**; tela de Validação **~90 s → ~1,4 s**; Comparação de Modelos **~21 s → ~3,5 s**. **Convenção:** mudou `ml/` ou `data/raw/`, rode `python scripts/gerar_precalculados.py` antes do commit.
 
+### ADR-033 — Execução local no Windows
+**Status:** Aceita
+**Contexto:** O app não rodava num clone local no Windows (pasta `tcc-back`). O código Python já era portátil (caminhos via `ml/config.py`, `pathlib`, impressão digital com fins de linha normalizados: um clone com `core.autocrlf=true` mantém os pré-calculados válidos e as telas de validação abrem). O que quebrava estava em volta: o download da base completa só existia em bash; o `run.ps1` usava qualquer `python` do PATH, seguia em frente depois de falhas e tinha um travessão em UTF-8 sem BOM, que o Windows PowerShell 5.1 lê como ANSI (o byte `0x94` vira aspas e pode quebrar a análise do script); clones anteriores à reescrita de histórico de ADR-029 não acompanham `git pull`; o CI só rodava em Linux.
+**Decisão:**
+- `scripts/baixar_long_distance.sh` → [scripts/baixar_long_distance.py](../scripts/baixar_long_distance.py) (só biblioteca padrão: `urllib` + `zipfile`), multiplataforma. Caminho padrão da base completa: `~/.cache/tcc-back/dados` (nome do repositório). Altera as consequências de ADR-018 nesse ponto.
+- `run.ps1` salvo em UTF-8 com BOM; escolhe Python 3.13/3.12/3.11 pelo launcher `py`, recria `.venv` incompleto e para no primeiro comando que falhar. Uso documentado: `powershell -ExecutionPolicy Bypass -File .\run.ps1`.
+- `.gitattributes`: `*.ps1` com CRLF, `*.sh` com LF, binários (`*.pkl.xz`, `*.parquet`, `*.png`) marcados.
+- CI em matriz `ubuntu-latest` + `windows-latest`; no Windows, um passo executa o `run.ps1` no PowerShell 5.1 e espera o `/_stcore/health` do Streamlit responder.
+- README: seção "No Windows" (clonar fora do OneDrive e em caminho curto; como recuperar um clone anterior à reescrita do histórico).
+**Consequências:** Mesmos números; nada em `ml/` mudou além do caminho padrão e das mensagens, então os pré-calculados foram regenerados só para atualizar a impressão digital. Nome do repositório nos docs passa de `tcc-back-2` para `tcc-back` (nome no GitHub).
+
 ---
 
 ## 4. Convenções
 
 - **Idioma do código:** nomes de funções, variáveis e domínio em **português** (padrão atual do repo: `treina_modelo`, `montar_perfil_atletas`, `calibrar_parametros`). Docstrings em português.
-  > Nota: o SPEC do backend orquestrador (seção 5, Princípio 10) prescreve *código em inglês* para aquele projeto. **Este repo (`tcc-back-2`) usa português** — não misturar as convenções entre repositórios.
+  > Nota: o SPEC do backend orquestrador (seção 5, Princípio 10) prescreve *código em inglês* para aquele projeto. **Este repo (`tcc-back`) usa português** — não misturar as convenções entre repositórios.
 - **Reprodutibilidade:** `random_state=42` / `seed=42` em tudo que envolve aleatoriedade (constante `SEED` em `constants.py`).
 - **Avaliação (ADR-017):** particionamento sempre **por atleta** (`GroupKFold`), nunca aleatório por corrida. Toda métrica reportada com IC; toda comparação entre modelos com teste pareado e correção para múltiplas comparações.
 - **Caminhos (ADR-029):** caminhos de arquivo vêm de `ml/config.py`; nunca string relativa ao diretório de execução.
@@ -561,7 +572,7 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 | A tela de Comparação de Modelos compara recomendação de treino? | Não (ADR-028). Só regressão de pace e tempo. A comparação da recomendação fica na tela **Validação da recomendação**. |
 | Quantas telas o app tem? | **9** (verificado em `app/pages/` em 2026-11-22): Home, Fluxo do Sistema (ADR-027), Visualização, Comparação de Modelos, Categorização, Atletas, Recomendação de Treino, Histórico, Validação da recomendação. A resposta anterior ("8") era de antes de ADR-027. |
 | A recomendação usa os clusters? | Sim — **só** cluster (ADR-024): demo, Gemini, Protocolo e `model_main`. |
-| Onde fica a fonte externa de validação? | `$DIRETORIO_DADOS_EXTERNOS` (padrão `~/.cache/tcc-back-2/dados`); baixe com `bash scripts/baixar_long_distance.sh` (ADR-018). Não versionada, 2,3 GB. |
+| Onde fica a fonte externa de validação? | `$DIRETORIO_DADOS_EXTERNOS` (padrão `~/.cache/tcc-back/dados`); baixe com `python scripts/baixar_long_distance.py` (ADR-018/033). Não versionada, 2,3 GB. |
 | A regra de ADR-007 funciona? | Não como está: emite `leve` em 76% dos casos e perde de `sempre_leve` no protocolo de ADR-017. A causa é a `META` inalcançável (ADR-019). |
 | Posso trocar os valores de `META`? | Não sem identificação estatística. ADR-019 mostrou que a meta ótima não é identificável (IC de `longao` de 0,13 a 0,42). O problema é o **nível** de `leve`, não os quatro números. |
 | O projeto tem variável de desfecho? | Sim, na fonte externa: melhor tempo de **21 km** (principal, público amador) e maratona verificada via `major` (robustez). Ver ADR-018. |
@@ -619,3 +630,4 @@ Novo pacote [ml/fontes/](../ml/fontes/) com `FonteDados` (schema canônico + met
 | 2026-12-02 | IA (Claude) | **ADR-030**: recorte versionado da fonte externa (`data/external/`, ~11 MB) para o deploy no Streamlit Community Cloud; validação idêntica à do CSV completo. Config de deploy (`.streamlit/config.toml`, `packages.txt`). |
 | 2026-12-02 | IA (Claude) | **ADR-031** substitui ADR-030: versionada só a tabela de desfecho de 21 km (~370 KB) em vez do recorte bruto (11 MB); pico de memória do app 1,6 GB → ~0,9 GB. |
 | 2026-12-02 | IA (Claude) | **ADR-032**: protocolo dos 8 modelos e modelos da Comparação pré-calculados em `data/precalculado/` com impressão digital do código; números idênticos; pico do app ~0,91 → ~0,55 GB, Validação ~90 s → ~1,4 s. |
+| 2026-12-03 | IA (Claude) | **ADR-033**: execução local no Windows — download da base completa em Python, `run.ps1` robusto (UTF-8 com BOM, launcher `py`, para em erro), `.gitattributes`, CI também em `windows-latest` com teste do `run.ps1`; nome do repositório nos docs `tcc-back-2` → `tcc-back`. |

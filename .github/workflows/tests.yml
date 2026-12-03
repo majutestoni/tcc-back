@@ -7,7 +7,11 @@ on:
 
 jobs:
   pytest:
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
 
@@ -22,3 +26,19 @@ jobs:
 
       - name: Rodar testes
         run: pytest -q
+
+      - name: run.ps1 sobe o app (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: |
+          $p = Start-Process powershell -ArgumentList '-ExecutionPolicy', 'Bypass', '-File', '.\run.ps1' -PassThru -RedirectStandardOutput run.log -RedirectStandardError run.err
+          for ($i = 0; $i -lt 120; $i++) {
+            Start-Sleep -Seconds 5
+            try {
+              $r = Invoke-WebRequest http://localhost:8501/_stcore/health -UseBasicParsing -TimeoutSec 5
+              if ($r.Content -eq 'ok') { Write-Host 'App no ar.'; Stop-Process -Id $p.Id -Force; exit 0 }
+            } catch {}
+            if ($p.HasExited) { break }
+          }
+          Get-Content run.log, run.err
+          exit 1

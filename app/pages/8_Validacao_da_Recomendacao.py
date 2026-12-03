@@ -78,7 +78,7 @@ elif not eficacia.get("disponivel"):
         f"""
 **Desfecho externo ainda não baixado** (`{eficacia.get("diretorio")}`).
 
-Restaure `data/external/` ou rode `bash scripts/baixar_long_distance.sh` para habilitar a evidência de
+Restaure `data/external/` ou rode `python scripts/baixar_long_distance.py` para habilitar a evidência de
 eficácia (ADR-018). Enquanto isso, a aba 2 mostra o experimento antigo —
 **não** use o F1 ~26% como nota da recomendação.
         """
