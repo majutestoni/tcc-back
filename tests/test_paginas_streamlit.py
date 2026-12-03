@@ -79,7 +79,7 @@ def test_fonte_externa_indisponivel_nao_levanta(monkeypatch):
 
     disponivel, diretorio = fonte_externa_disponivel()
     assert disponivel is False
-    assert "nao/existe" in diretorio
+    assert Path(diretorio) == Path("/caminho/que/nao/existe")
 
 
 def test_desfecho_versionado_habilita_validacao_sem_csv(monkeypatch):
