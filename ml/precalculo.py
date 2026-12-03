@@ -16,6 +16,7 @@ from __future__ import annotations
 import hashlib
 import json
 import lzma
+import os
 import pickle
 from collections.abc import Callable
 from importlib.metadata import version
@@ -123,17 +124,24 @@ def obter(nome: str) -> dict:
     return CALCULOS[nome]()
 
 
+def _gravar(caminho: Path, conteudo: bytes) -> None:
+    """Grava de uma vez e troca no fim: pastas sincronizadas (OneDrive) travam escritas em partes."""
+    temporario = caminho.with_suffix(caminho.suffix + ".tmp")
+    temporario.write_bytes(conteudo)
+    os.replace(temporario, caminho)
+
+
 def gerar_todos() -> dict[str, int]:
     DIRETORIO.mkdir(parents=True, exist_ok=True)
     tamanhos = {}
     for nome, calcular in CALCULOS.items():
-        with lzma.open(_caminho(nome), "wb", preset=9) as arquivo:
-            pickle.dump(calcular(), arquivo, protocol=pickle.HIGHEST_PROTOCOL)
+        dados = pickle.dumps(calcular(), protocol=pickle.HIGHEST_PROTOCOL)
+        _gravar(_caminho(nome), lzma.compress(dados, preset=9))
         tamanhos[nome] = _caminho(nome).stat().st_size
     manifesto = {
         "impressao_digital": impressao_digital(),
         "resultados": sorted(CALCULOS),
         "pacotes": {p: version(p) for p in PACOTES_REGISTRADOS},
     }
-    MANIFESTO.write_text(json.dumps(manifesto, indent=2) + "\n", encoding="utf-8")
+    _gravar(MANIFESTO, (json.dumps(manifesto, indent=2) + "\n").encode("utf-8"))
     return tamanhos

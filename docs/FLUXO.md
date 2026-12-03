@@ -1,12 +1,12 @@
 # TCC — Fluxo completo: do Strava à validação da recomendação
 
-Este repositório (`tcc-back-2`) é o **serviço de Machine Learning** do TCC: recebe histórico de corridas, limpa, classifica, agrupa corredores, recomenda o próximo treino e **mede se a regra faz sentido**.
+Este repositório (`tcc-back`) é o **serviço de Machine Learning** do TCC: recebe histórico de corridas, limpa, classifica, agrupa corredores, recomenda o próximo treino e **mede se a regra faz sentido**.
 
 Documentos irmãos (não substituem este texto):
 
 | Arquivo | Papel |
 |---------|--------|
-| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…032) |
+| [ADR.md](ADR.md) | Registro formal do *porquê* de cada decisão (ADR-001…033) |
 | [GUIA-EXPERIMENTOS.md](GUIA-EXPERIMENTOS.md) | Conclusões em português simples + perguntas de banca |
 | [SPEC-BACKEND-ORQUESTRADOR.md](SPEC-BACKEND-ORQUESTRADOR.md) | Como o backend vai conectar Strava ↔ este ML ↔ frontend |
 
@@ -84,7 +84,7 @@ A base Kaggle **não tem** resultado de meia/maratona. Para medir se treinar “
 
 - [long-distance-running-dataset](https://www.kaggle.com/datasets/mexwell/long-distance-running-dataset) (CC BY 4.0)
 - Versionado: a tabela de desfecho de 21 km que o app usa, em `data/external/desfecho_meia_12k.parquet` (6.821 atletas, ~370 KB, ADR-031)
-- Base completa (~2,3 GB, não versionada), necessária para a CLI de experimentos: `bash scripts/baixar_long_distance.sh`
+- Base completa (~2,3 GB, não versionada), necessária para a CLI de experimentos: `python scripts/baixar_long_distance.py`
 - Adaptador: `ml/fontes/long_distance.py` (schema canônico, pode não ter FC)
 
 **Por quê segunda fonte?** Sem variável de desfecho, só dá para medir se o sistema *imita* o hábito do Strava — e imitar hábito ruim não prova que o conselho é bom (ADR-018).
@@ -301,7 +301,7 @@ CLI:
 ```bash
 python -m ml.experimentos protocolo
 python -m ml.experimentos baselines
-bash scripts/baixar_long_distance.sh   # desfecho e meta usam a base completa
+python scripts/baixar_long_distance.py   # desfecho e meta usam a base completa
 python -m ml.experimentos desfecho --max-atletas 12000
 python -m ml.experimentos meta --max-atletas 12000
 python -m ml.experimentos tudo
@@ -370,5 +370,5 @@ ml/
 gemini/                     # recomendação LLM
 app/                        # demo Streamlit
 tests/
-scripts/baixar_long_distance.sh
+scripts/baixar_long_distance.py
 ```

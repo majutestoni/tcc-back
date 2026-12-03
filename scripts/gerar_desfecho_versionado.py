@@ -1,6 +1,6 @@
 """Regenera a tabela de desfecho de meia maratona versionada (ADR-030).
 
-Pré-requisito: `bash scripts/baixar_long_distance.sh`.
+Pré-requisito: `python scripts/baixar_long_distance.py`.
 Uso: python scripts/gerar_desfecho_versionado.py
 """
 from __future__ import annotations
