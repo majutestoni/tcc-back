@@ -81,8 +81,6 @@ streamlit run app/Home.py
    ```
 3. O `-ExecutionPolicy Bypass` libera só este script; sem ele, o Windows bloqueia `.ps1` baixados. O script escolhe o Python 3.13 pelo launcher `py`, cria o `.venv` e abre o app.
 
-Se você já tinha um clone de antes de 2 de dezembro de 2026, o histórico do repositório foi reescrito e `git pull` não funciona. Apague a pasta e clone de novo, ou rode `git fetch origin` e `git reset --hard origin/main` (descarta alterações locais). Depois apague a pasta `.venv` e a pasta `.streamlit\cache`, se existirem, e rode o `run.ps1` outra vez.
-
 A recomendação via Gemini é opcional e exige uma chave da [Gemini API](https://aistudio.google.com/apikey) no `.env`. Todo o resto funciona sem ela.
 
 ### Comandos úteis
